@@ -99,3 +99,10 @@ export function hoursOn(
     .filter((day) => day.weekday === weekday && !isAway(day))
     .sort((a, b) => a.opensAt.localeCompare(b.opensAt));
 }
+
+/** Moves a "YYYY-MM-DD" date by whole days. */
+export function addDays(date: string, days: number): string {
+  const moved = new Date(`${date}T00:00:00Z`);
+  moved.setUTCDate(moved.getUTCDate() + days);
+  return moved.toISOString().slice(0, 10);
+}

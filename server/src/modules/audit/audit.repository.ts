@@ -36,7 +36,8 @@ export async function findEntries(
      LEFT JOIN users author ON author.id = a.user_id
      LEFT JOIN devices device ON a.entity = 'device' AND device.id = a.entity_id
      LEFT JOIN users subject ON subject.id = CASE a.entity WHEN 'user' THEN a.entity_id ELSE device.user_id END
-     LEFT JOIN patients patient ON a.entity = 'patient' AND patient.id = a.entity_id
+     LEFT JOIN appointments visit ON a.entity = 'appointment' AND visit.id = a.entity_id
+     LEFT JOIN patients patient ON patient.id = CASE a.entity WHEN 'patient' THEN a.entity_id ELSE visit.patient_id END
      WHERE $1::bigint IS NULL OR a.seq < $1
      ORDER BY a.seq DESC LIMIT $2`,
     [before ?? null, limit],

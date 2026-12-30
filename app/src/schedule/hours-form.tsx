@@ -13,6 +13,7 @@ import { Field } from '@/ui/field';
 import { TimeField } from '@/ui/moment-field';
 import { Text } from '@/ui/text';
 import { colors } from '@/ui/theme';
+import { type HoursResult, tellOutsideHours } from './outside-hours';
 
 const DAYS = WEEKDAYS.map(({ weekday, short }) => ({ value: String(weekday), label: short }));
 const MODES: readonly { value: BookingMode; label: string }[] = [
@@ -33,8 +34,8 @@ export function HoursForm({ doctor, existing }: HoursFormProps) {
   const [replaces] = useState(() => existing.map(({ id, version }) => ({ id, version })));
   const [draft, setDraft] = useState(() => draftOf(existing));
   const set = (changes: Partial<typeof draft>) => setDraft({ ...draft, ...changes });
-  const save = useOperation('save_hours');
-  const remove = useOperation('remove_hours');
+  const save = useOperation<object, HoursResult>('save_hours');
+  const remove = useOperation<object, HoursResult>('remove_hours');
 
   const { weekdays, opensAt, closesAt, bookingMode, slotMinutes } = draft;
   const maxTokens = bookingMode === 'token' ? Number(draft.maxTokens) : null;
@@ -45,10 +46,14 @@ export function HoursForm({ doctor, existing }: HoursFormProps) {
     const weekday = Number(day);
     set({ weekdays: weekdays.includes(weekday) ? weekdays.filter((d) => d !== weekday) : [...weekdays, weekday] });
   };
+  const finish = ({ outsideHours }: HoursResult) => {
+    router.back();
+    tellOutsideHours(doctor.name, outsideHours);
+  };
   const submit = () =>
     save.mutate(
       { doctorId: doctor.id, replaces, weekdays, opensAt, closesAt, bookingMode, slotMinutes, maxTokens },
-      { onSuccess: () => router.back() },
+      { onSuccess: finish },
     );
   const confirmRemoval = () =>
     Alert.alert('Remove these hours?', `Patients can no longer be booked with ${doctor.name} at these times.`, [
@@ -56,7 +61,7 @@ export function HoursForm({ doctor, existing }: HoursFormProps) {
       {
         text: 'Remove',
         style: 'destructive',
-        onPress: () => remove.mutate({ doctorId: doctor.id, hours: replaces }, { onSuccess: () => router.back() }),
+        onPress: () => remove.mutate({ doctorId: doctor.id, hours: replaces }, { onSuccess: finish }),
       },
     ]);
 

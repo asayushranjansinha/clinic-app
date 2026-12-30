@@ -10,6 +10,7 @@ import { ClinicCard } from './clinic-card';
 import { Greeting } from './greeting';
 import { RecentChanges } from './recent-changes';
 import { TeamNumbers } from './team-numbers';
+import { TodayNumbers } from './today-numbers';
 
 export function StaffHome() {
   const user = useSession()?.user;
@@ -23,7 +24,12 @@ export function StaffHome() {
         detail={describeRoles(user)}
         chip={<Chip label="Staff" />}
       />
-      {may('schedule.manage') && <DoctorsToday />}
+      {may('schedule.manage') && (
+        <>
+          <TodayNumbers />
+          <DoctorsToday />
+        </>
+      )}
       {may('staff.manage') && <TeamNumbers />}
       {may('audit.view') && <RecentChanges />}
     </Screen>

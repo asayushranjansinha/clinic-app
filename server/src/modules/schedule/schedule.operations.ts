@@ -3,6 +3,7 @@
 import { AppError } from '../../common/errors.ts';
 import type { Queryable } from '../../db/pool.ts';
 import { violates } from '../../db/violations.ts';
+import { countOutsideHours, followSession } from '../appointments/appointments.repository.ts';
 import { operation } from '../operations/operation.ts';
 import * as schedule from './schedule.repository.ts';
 import {
@@ -14,20 +15,24 @@ import {
   saveHoursInput,
 } from './schedule.schemas.ts';
 
-/** Adds hours or changes existing ones, on one or more days at once. */
+/**
+ * Adds hours or changes existing ones, on one or more days at once. Like every change here that
+ * can shorten a doctor's day, it reports how many coming visits no longer fit.
+ */
 export const saveHours = operation({
   permission: 'schedule.manage',
   input: saveHoursInput,
   async run({ tx, audit }, { doctorId, replaces, weekdays, ...hours }) {
-    if (!(await schedule.isActiveDoctor(tx, doctorId))) {
+    if (!(await schedule.findDoctor(tx, doctorId))) {
       throw new AppError('not_found', 'We could not find that doctor.');
     }
     const before = await lockAsSeen(tx, doctorId, replaces);
     // Cleared first, so the old hours never count as an overlap with the new ones.
     await schedule.deactivateHours(tx, before.map(({ id }) => id));
     const after = await writeDays(tx, { doctorId, weekdays, hours, before });
+    await followSession(tx, after.map(({ id }) => id));
     await audit({ action: 'hours.changed', entity: 'user', entityId: doctorId, before, after });
-    return {};
+    return { outsideHours: await countOutsideHours(tx, doctorId) };
   },
 });
 
@@ -38,7 +43,7 @@ export const removeHours = operation({
     const before = await lockAsSeen(tx, doctorId, hours);
     await schedule.deactivateHours(tx, before.map(({ id }) => id));
     await audit({ action: 'hours.removed', entity: 'user', entityId: doctorId, before });
-    return {};
+    return { outsideHours: await countOutsideHours(tx, doctorId) };
   },
 });
 
@@ -46,13 +51,13 @@ export const addTimeOff = operation({
   permission: 'schedule.manage',
   input: addTimeOffInput,
   async run({ tx, session, audit }, input) {
-    if (!(await schedule.isActiveDoctor(tx, input.doctorId))) {
+    if (!(await schedule.findDoctor(tx, input.doctorId))) {
       throw new AppError('not_found', 'We could not find that doctor.');
     }
     const after = await schedule.insertTimeOff(tx, input, session.user.id);
     if (!after) throw new AppError('invalid_input', 'That time has already passed. Choose a later one.');
     await audit({ action: 'time_off.added', entity: 'user', entityId: input.doctorId, after });
-    return { id: input.id };
+    return { outsideHours: await countOutsideHours(tx, input.doctorId) };
   },
 });
 

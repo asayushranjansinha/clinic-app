@@ -6,8 +6,10 @@ import { MessageCircle, Pencil, Phone, TriangleAlert } from 'lucide-react-native
 import { Linking, StyleSheet, View } from 'react-native';
 import { usePatient } from '@/api/queries';
 import type { Patient } from '@/api/types';
+import { PatientVisits } from '@/appointments/patient-visits';
 import { describePerson } from '@/patients/describe';
 import { PatientRows } from '@/patients/patient-rows';
+import { usePermissions } from '@/session/use-session';
 import { Button } from '@/ui/button';
 import { Pending } from '@/ui/feedback';
 import { List, Row } from '@/ui/list';
@@ -19,11 +21,13 @@ import { space } from '@/ui/theme';
 export default function PatientScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error, refetch } = usePatient(id);
+  const may = usePermissions();
   return (
     <Screen back title="Patient">
       {data ? (
         <>
           <Summary patient={data.patient} />
+          {may('schedule.manage') && <PatientVisits patientId={id} canBook={!data.patient.archived} />}
           {data.sameNumber.length > 0 && (
             <View style={styles.section}>
               <Text variant="heading">Same number</Text>

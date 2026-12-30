@@ -44,7 +44,7 @@ export function Row({
       )}
       <View style={styles.words}>
         <Text variant="label" color={danger ? colors.danger : colors.ink}>{title}</Text>
-        {detail && <Text variant="caption" color={colors.muted}>{detail}</Text>}
+        {Boolean(detail) && <Text variant="caption" color={colors.muted}>{detail}</Text>}
       </View>
       {trailing}
       {onPress && !danger && <ChevronRight size={18} color={colors.muted} />}

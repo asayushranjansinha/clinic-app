@@ -13,8 +13,8 @@ export default function Activity() {
   const { data: entries, error, refetch, isRefetching } = useAuditLog();
   return (
     <Screen
-      title="Activity,"
-      softTitle="who changed what"
+      back
+      title="Activity"
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
     >
       {!entries && <Pending error={error} onRetry={() => void refetch()} />}

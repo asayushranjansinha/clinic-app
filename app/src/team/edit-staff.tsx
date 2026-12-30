@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useOperation } from '@/api/queries';
 import type { StaffMember } from '@/api/types';
+import { type HoursResult, tellOutsideHours } from '@/schedule/outside-hours';
 import { useSession } from '@/session/use-session';
 import { Button } from '@/ui/button';
 import { ErrorNote } from '@/ui/feedback';
@@ -24,10 +25,18 @@ export function EditStaff({ person }: { person: StaffMember }) {
   const isSelf = useSession()?.user.id === person.id;
   const { name, isOwner, isDoctor, isReception, specialty, registrationNo } = person;
   const [profile, setProfile] = useState<Profile>({ name, isOwner, isDoctor, isReception, specialty, registrationNo });
-  const update = useOperation('update_staff');
+  const update = useOperation<object, HoursResult>('update_staff');
 
   const save = (active: boolean) =>
-    update.mutate({ id: person.id, version: person.version, active, profile }, { onSuccess: () => router.back() });
+    update.mutate(
+      { id: person.id, version: person.version, active, profile },
+      {
+        onSuccess: ({ outsideHours }) => {
+          router.back();
+          tellOutsideHours(name, outsideHours);
+        },
+      },
+    );
 
   const confirmRemoval = () =>
     Alert.alert(`Remove ${name} from the team?`, 'They can no longer sign in. Their past work is kept.', [

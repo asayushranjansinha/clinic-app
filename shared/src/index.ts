@@ -5,3 +5,4 @@ export * from './phone.ts';
 export * from './roles.ts';
 export * from './specialties.ts';
 export * from './schedule.ts';
+export * from './appointments.ts';

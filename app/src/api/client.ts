@@ -23,6 +23,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Whether the server refused because something changed in the meantime. */
+export const isConflict = (error: unknown) => error instanceof ApiError && error.code === 'conflict';
+
 export function messageOf(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.';
 }

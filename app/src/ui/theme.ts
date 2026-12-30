@@ -30,3 +30,6 @@ export const fonts = {
   medium: 'PlusJakartaSans_500Medium',
   strong: 'PlusJakartaSans_600SemiBold',
 } as const;
+
+/** The space between a page's content and the sides of the screen. */
+export const PAGE_MARGIN = 20;

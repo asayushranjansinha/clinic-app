@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import type { DoctorHours, Roles, TimeOff } from '@clinic/shared';
+import type { AppointmentStatus, BookingMode, DoctorHours, Roles, TimeOff } from '@clinic/shared';
 
 export interface Session {
   deviceId: string;
@@ -79,6 +79,36 @@ export interface Doctor {
   /** Now or still to come. */
   timeOff: TimeOff[];
 }
+
+export interface Appointment {
+  id: string;
+  version: number;
+  status: AppointmentStatus;
+  date: string;
+  /** For a token, the start and end of the session. */
+  startsAt: string;
+  endsAt: string;
+  tokenNo: number | null;
+  walkIn: boolean;
+  urgent: boolean;
+  reason: string | null;
+  arrivedAt: string | null;
+  doctor: { id: string; name: string };
+  patient: Pick<Patient, 'id' | 'fullName' | 'phone' | 'birthYear' | 'gender' | 'allergies'>;
+}
+
+/** What can still be booked in one stretch of a doctor's day. */
+export interface OpenSession {
+  hoursId: string;
+  opensAt: string;
+  closesAt: string;
+  bookingMode: BookingMode;
+  times: string[];
+  tokensLeft: number;
+}
+
+/** A time or token picked for a visit. */
+export type Slot = { kind: 'time'; date: string; time: string } | { kind: 'token'; date: string; hoursId: string };
 
 export interface AuditEntry {
   seq: number;

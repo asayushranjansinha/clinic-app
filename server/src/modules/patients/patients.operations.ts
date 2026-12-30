@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import { AppError } from '../../common/errors.ts';
+import { isExpected } from '../appointments/appointments.repository.ts';
 import { operation } from '../operations/operation.ts';
 import * as patients from './patients.repository.ts';
 import { addPatientInput, updatePatientInput } from './patients.schemas.ts';
@@ -24,6 +25,9 @@ export const updatePatient = operation({
     if (!before) throw new AppError('not_found', 'We could not find that patient.');
     if (before.version !== version) {
       throw new AppError('conflict', 'Someone else changed this patient. Go back, check the new details and try again.');
+    }
+    if (archived && !before.archived && (await isExpected(tx, id))) {
+      throw new AppError('conflict', 'This patient still has a visit booked. Cancel it first, then remove them.');
     }
     const after = await patients.updatePatient(tx, id, { details, archived });
     const action =

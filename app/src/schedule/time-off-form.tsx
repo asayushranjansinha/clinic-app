@@ -12,6 +12,7 @@ import { Field } from '@/ui/field';
 import { DayField, TimeField } from '@/ui/moment-field';
 import { Text } from '@/ui/text';
 import { colors } from '@/ui/theme';
+import { type HoursResult, tellOutsideHours } from './outside-hours';
 
 const KINDS = [
   { value: 'days', label: 'Whole days' },
@@ -27,7 +28,7 @@ export function TimeOffForm({ doctor, today }: { doctor: Doctor; today: string }
   const [fromTime, setFromTime] = useState('10:00');
   const [toTime, setToTime] = useState('13:00');
   const [reason, setReason] = useState('');
-  const add = useOperation('add_time_off');
+  const add = useOperation<object, HoursResult>('add_time_off');
 
   const isPart = kind === 'part';
   const backwards = isPart && toTime <= fromTime;
@@ -46,7 +47,12 @@ export function TimeOffForm({ doctor, today }: { doctor: Doctor; today: string }
         toTime: isPart ? toTime : null,
         reason: reason.trim() || null,
       },
-      { onSuccess: () => router.back() },
+      {
+        onSuccess: ({ outsideHours }) => {
+          router.back();
+          tellOutsideHours(doctor.name, outsideHours);
+        },
+      },
     );
 
   return (

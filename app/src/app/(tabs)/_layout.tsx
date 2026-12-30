@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import { Tabs } from 'expo-router/js-tabs';
-import { ContactRound, History, House, type LucideIcon, UserRound, UsersRound } from 'lucide-react-native';
+import { CalendarDays, ContactRound, House, type LucideIcon, UserRound, UsersRound } from 'lucide-react-native';
 import type { ColorValue } from 'react-native';
 import { useIsActive, usePermissions } from '@/session/use-session';
 import { TabBar } from '@/ui/tab-bar';
@@ -17,14 +17,14 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.canvas } }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon(House) }} />
+      <Tabs.Protected guard={may('schedule.manage')}>
+        <Tabs.Screen name="schedule" options={{ title: 'Visits', tabBarIcon: tabIcon(CalendarDays) }} />
+      </Tabs.Protected>
       <Tabs.Protected guard={may('patients.manage')}>
         <Tabs.Screen name="patients" options={{ title: 'Patients', tabBarIcon: tabIcon(ContactRound) }} />
       </Tabs.Protected>
       <Tabs.Protected guard={may('staff.manage')}>
         <Tabs.Screen name="team" options={{ title: 'Team', tabBarIcon: tabIcon(UsersRound) }} />
-      </Tabs.Protected>
-      <Tabs.Protected guard={may('audit.view')}>
-        <Tabs.Screen name="activity" options={{ title: 'Activity', tabBarIcon: tabIcon(History) }} />
       </Tabs.Protected>
       <Tabs.Protected guard={isActive}>
         <Tabs.Screen name="account" options={{ title: 'Profile', tabBarIcon: tabIcon(UserRound) }} />

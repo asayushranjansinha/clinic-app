@@ -1,15 +1,13 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import { uuidv7 } from '@clinic/shared';
+import { ZONE } from '../../db/clinic-time.ts';
 import type { Queryable } from '../../db/pool.ts';
 import type { Doctor, Hours, NewHours, NewTimeOff, TimeOff } from './schedule.schemas.ts';
 
 const HOURS = `h.id, h.version, h.weekday, to_char(h.opens_at, 'HH24:MI') AS "opensAt",
   to_char(h.closes_at, 'HH24:MI') AS "closesAt", h.booking_mode AS "bookingMode",
   h.slot_minutes AS "slotMinutes", h.max_tokens AS "maxTokens"`;
-
-/** The clinic's timezone. Every calendar day and wall-clock time here is meant in it. */
-const ZONE = '(SELECT timezone FROM clinic_settings)';
 
 /**
  * Time off is stored as moments: a whole day runs from midnight to midnight. This turns
@@ -23,28 +21,23 @@ const TIME_OFF_FROM = `time_off t
   CROSS JOIN LATERAL (SELECT t.starts_at AT TIME ZONE ${ZONE} AS starts, t.ends_at AT TIME ZONE ${ZONE} AS ends) m
   CROSS JOIN LATERAL (SELECT m.starts, m.ends, m.starts::time = '00:00' AND m.ends::time = '00:00' AS whole_days) l`;
 
-export async function findToday(db: Queryable): Promise<string> {
-  const { rows } = await db.query<{ today: string }>(`SELECT (now() AT TIME ZONE ${ZONE})::date AS today`);
-  return rows[0]!.today;
-}
+const ACTIVE_DOCTORS = `SELECT u.id, u.name, u.specialty,
+    coalesce((SELECT json_agg(o ORDER BY o.weekday, o."opensAt")
+              FROM (SELECT ${HOURS} FROM doctor_hours h WHERE h.doctor_id = u.id AND h.active) o), '[]') AS hours,
+    coalesce((SELECT json_agg(o ORDER BY o."firstDay", o."fromTime")
+              FROM (SELECT ${TIME_OFF} FROM ${TIME_OFF_FROM}
+               WHERE t.doctor_id = u.id AND t.ends_at > now()) o), '[]') AS "timeOff"
+  FROM users u WHERE u.is_doctor AND u.active`;
 
 /** Everyone who sees patients, with their weekly hours and the time off still to come. */
 export async function listDoctors(db: Queryable): Promise<Doctor[]> {
-  const { rows } = await db.query<Doctor>(
-    `SELECT u.id, u.name, u.specialty,
-       coalesce((SELECT json_agg(o ORDER BY o.weekday, o."opensAt")
-                 FROM (SELECT ${HOURS} FROM doctor_hours h WHERE h.doctor_id = u.id AND h.active) o), '[]') AS hours,
-       coalesce((SELECT json_agg(o ORDER BY o."firstDay", o."fromTime")
-                 FROM (SELECT ${TIME_OFF} FROM ${TIME_OFF_FROM}
-                       WHERE t.doctor_id = u.id AND t.ends_at > now()) o), '[]') AS "timeOff"
-     FROM users u WHERE u.is_doctor AND u.active ORDER BY u.name`,
-  );
+  const { rows } = await db.query<Doctor>(`${ACTIVE_DOCTORS} ORDER BY u.name`);
   return rows;
 }
 
-export async function isActiveDoctor(db: Queryable, id: string): Promise<boolean> {
-  const { rowCount } = await db.query('SELECT 1 FROM users WHERE id = $1 AND is_doctor AND active', [id]);
-  return Boolean(rowCount);
+export async function findDoctor(db: Queryable, id: string): Promise<Doctor | null> {
+  const { rows } = await db.query<Doctor>(`${ACTIVE_DOCTORS} AND u.id = $1`, [id]);
+  return rows[0] ?? null;
 }
 
 export async function lockHours(tx: Queryable, doctorId: string, ids: string[]): Promise<Hours[]> {

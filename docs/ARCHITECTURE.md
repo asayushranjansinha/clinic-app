@@ -8,6 +8,7 @@ Status: approved on 31 December 2026. Building in the order of section 9.
 
 What the finished app does for each person. Use the numbers to add, drop or change anything.
 
+- **Built**: works in the app today
 - **Planned**: in this design
 - **Suggested**: a gap found while writing this list; not in the design below until you say yes
 - **Later**: worth having, but after version 1
@@ -16,7 +17,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 
 | # | Feature | Status |
 |---|---|---|
-| P1 | Sign in with a phone number and one-time code | Planned |
+| P1 | Sign in with a phone number and one-time code | Built |
 | P2 | Add and switch between family members | Planned |
 | P3 | Choose a specialty and doctor, then book a free time or take a token | Planned |
 | P4 | Move or cancel a visit | Planned |
@@ -40,10 +41,10 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 
 | # | Feature | Status |
 |---|---|---|
-| R1 | Today's list: booked, arrived, done, missed | Planned |
-| R2 | Register a patient, including shared family numbers | Planned |
-| R3 | Walk-ins | Planned |
-| R4 | Book, move and cancel for a patient | Planned |
+| R1 | Today's list: booked, arrived, done, missed | Built |
+| R2 | Register a patient, including shared family numbers | Built |
+| R3 | Walk-ins | Built |
+| R4 | Book, move and cancel for a patient | Built |
 | R5 | Confirm requests from first-time patients | Planned |
 | R6 | Confirm who may see a patient's records | Planned |
 | R7 | Take full, part and advance payments | Planned |
@@ -53,7 +54,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | R11 | Import the old patient list from Excel | Planned |
 | R12 | Merge two records of the same patient | **Suggested** |
 | R13 | Print bills and prescriptions | Planned |
-| R14 | Token queue for doctors who do not use fixed times, with emergencies moved up | Planned |
+| R14 | Token queue for doctors who do not use fixed times, with emergencies moved up | Built |
 
 ### Doctor
 
@@ -67,7 +68,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | D6 | Upload scans, photos and reports, and share them with the patient | Planned |
 | D7 | Private notes the patient never sees | Planned |
 | D8 | Set the next visit while finishing this one | Planned |
-| D9 | Set working hours and time off | Planned |
+| D9 | Set working hours and time off | Built |
 | D10 | Mark lasting conditions on a chart, such as a missing tooth or a skin lesion | Planned |
 | D11 | Notes by voice | Later |
 | D12 | Track work sent outside, such as lab tests, crowns or braces | Later |
@@ -83,9 +84,9 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | O2 | Send reminders and see money recovered | Planned |
 | O3 | Daily collection by cash, UPI and card | Planned |
 | O4 | Discounts, refunds and cancelled payments | Planned |
-| O5 | Add and remove staff, set roles, sign out a lost phone | Planned |
+| O5 | Add and remove staff, set roles, sign out a lost phone | Built |
 | O6 | Price list, clinic details and logo | Planned |
-| O7 | Log of who changed what | Planned |
+| O7 | Log of who changed what | Built |
 | O8 | Monthly reports: income, new patients, missed visits, by doctor | **Suggested** |
 | O9 | Download all clinic data | **Suggested** |
 | O10 | More than one branch | Later |
@@ -102,7 +103,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | A3 | Face ID or fingerprint lock (staff) | Planned |
 | A4 | Encrypted backups with tested restore | Planned |
 | A5 | Tablet layout for the reception desk | **Suggested** |
-| A6 | Read the terms of use and privacy policy at any time, accept them at first sign in, and again when a new version comes out | Planned |
+| A6 | Read the terms of use and privacy policy at any time, accept them at first sign in, and again when a new version comes out | Built |
 
 ### Not planned
 
@@ -422,6 +423,10 @@ Each code costs money, so the server counts them before sending. All numbers are
 ### Booking rules
 
 - Reception, doctors and the owner may change any doctor's hours and time off. Every change is logged.
+- When a change to hours, time off or the team leaves patients booked with a doctor who will not be there, staff are told how many to call. Nobody is moved or cancelled automatically.
+- Tokens already given follow their session when its hours change.
+- Someone who walks in takes the next token, or waits between the fixed times without blocking one. An emergency is seen first and may go past the daily limit.
+- A patient has at most one open visit per doctor per day, and cannot be removed while still expected.
 - Hours no longer worked are kept as inactive rows, because past tokens point to them.
 - Known patients: a free slot is confirmed at once.
 - First-time patients: the slot is held as a request until reception confirms it. Unconfirmed requests expire.
@@ -461,7 +466,8 @@ Each code costs money, so the server counts them before sending. All numbers are
 | `POST /v1/patient-auth/code`, `/verify` | Patient sign in |
 | `GET /v1/me/...`, `POST /v1/me/appointments` | Patient records and booking |
 | `GET /v1/doctors` | Doctors with their weekly hours and coming time off (staff) |
-| `GET /v1/slots` | Free times or remaining tokens for a doctor |
+| `GET /v1/slots` | Free times or remaining tokens for a doctor on a day |
+| `GET /v1/appointments`, `/:id`, `GET /v1/patients/:id/appointments` | A day's visits, one visit, and a patient's visits (staff) |
 | `GET /v1/reports/...` | Owner reports |
 | `POST /v1/webhooks/whatsapp` | Delivery updates, signature checked |
 | `GET /health` | Monitoring |

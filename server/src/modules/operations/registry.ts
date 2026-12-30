@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
+import * as appointments from '../appointments/appointments.operations.ts';
 import * as patients from '../patients/patients.operations.ts';
 import * as schedule from '../schedule/schedule.operations.ts';
 import * as staff from '../staff/staff.operations.ts';
@@ -13,6 +14,10 @@ export const operations = new Map<string, Operation<any>>([
   ['remove_hours', schedule.removeHours],
   ['add_time_off', schedule.addTimeOff],
   ['remove_time_off', schedule.removeTimeOff],
+  ['book_appointment', appointments.bookAppointment],
+  ['move_appointment', appointments.moveAppointment],
+  ['set_appointment_status', appointments.setAppointmentStatus],
+  ['set_appointment_urgent', appointments.setAppointmentUrgent],
   ['add_staff', staff.addStaff],
   ['update_staff', staff.updateStaff],
   ['reset_staff_password', staff.resetStaffPassword],

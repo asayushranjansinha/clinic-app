@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TAB_BAR_SPACE } from './tab-bar';
 import { Text } from './text';
-import { colors, radius, space } from './theme';
+import { colors, PAGE_MARGIN, radius, space } from './theme';
 
 interface ScreenProps {
   title: string;
@@ -83,7 +83,7 @@ const BACK_SIZE = 46;
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.canvas },
-  content: { flexGrow: 1, paddingHorizontal: 20, gap: 20, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  content: { flexGrow: 1, paddingHorizontal: PAGE_MARGIN, gap: 20, width: '100%', maxWidth: 640, alignSelf: 'center' },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   barTitle: { flex: 1, textAlign: 'center' },
   back: {

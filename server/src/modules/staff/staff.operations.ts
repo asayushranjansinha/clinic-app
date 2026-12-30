@@ -3,6 +3,7 @@
 import { AppError } from '../../common/errors.ts';
 import { hashPassword } from '../../common/passwords.ts';
 import type { Queryable } from '../../db/pool.ts';
+import { countOutsideHours } from '../appointments/appointments.repository.ts';
 import { operation } from '../operations/operation.ts';
 import { revokeAllDevices, revokeDevice } from '../sessions/sessions.repository.ts';
 import * as staff from './staff.repository.ts';
@@ -36,7 +37,7 @@ export const updateStaff = operation({
     if (!active) await revokeAllDevices(tx, id);
     const action = active === before.active ? 'staff.updated' : active ? 'staff.switched_on' : 'staff.switched_off';
     await audit({ action, entity: 'user', entityId: id, before, after });
-    return { version: after.version };
+    return { version: after.version, outsideHours: await countOutsideHours(tx, id) };
   },
 });
 

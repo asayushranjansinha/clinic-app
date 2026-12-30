@@ -5,7 +5,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useRef } from 'react';
 import { sessionStore } from '@/session/session-store';
 import { request } from './client';
-import type { AuditEntry, Clinic, Doctor, LegalDocument, Patient, StaffMember } from './types';
+import type { Appointment, AuditEntry, Clinic, Doctor, LegalDocument, OpenSession, Patient, StaffMember } from './types';
 
 export const useClinic = () => useQuery({ queryKey: ['clinic'], queryFn: () => request<Clinic>('/v1/clinic') });
 
@@ -26,6 +26,41 @@ export const useDoctors = () =>
   useQuery({
     queryKey: ['doctors'],
     queryFn: () => sessionStore.call<{ today: string; doctors: Doctor[] }>('/v1/doctors'),
+  });
+
+/** Other phones change the day too, so the open page asks again this often. */
+const DAY_REFRESH_MS = 15_000;
+
+/** Everyone expected or seen on a date. Without one, on the clinic's today. */
+export const useDay = (date: string | null) =>
+  useQuery({
+    queryKey: ['appointments', 'day', date],
+    queryFn: () =>
+      sessionStore.call<{ today: string; date: string; appointments: Appointment[] }>(
+        date ? `/v1/appointments?date=${date}` : '/v1/appointments',
+      ),
+    refetchInterval: DAY_REFRESH_MS,
+  });
+
+export const useAppointment = (id: string) =>
+  useQuery({
+    queryKey: ['appointments', id],
+    queryFn: () => sessionStore.call<{ today: string; appointment: Appointment }>(`/v1/appointments/${id}`),
+    refetchInterval: DAY_REFRESH_MS,
+  });
+
+export const usePatientVisits = (patientId: string) =>
+  useQuery({
+    queryKey: ['appointments', 'patient', patientId],
+    queryFn: () =>
+      sessionStore.call<{ today: string; appointments: Appointment[] }>(`/v1/patients/${patientId}/appointments`),
+  });
+
+export const useOpenSessions = (doctorId: string, date: string) =>
+  useQuery({
+    queryKey: ['slots', doctorId, date],
+    queryFn: async () =>
+      (await sessionStore.call<{ sessions: OpenSession[] }>(`/v1/slots?doctorId=${doctorId}&date=${date}`)).sessions,
   });
 
 /** Finds patients by name or number. Without any text, the newest ones. */
@@ -57,7 +92,7 @@ export const useAuditLog = () =>
  * Sends one kind of change. The request id is kept until the server answers, so
  * tapping Save again after a timeout cannot save twice.
  */
-export function useOperation<Input extends object>(type: string) {
+export function useOperation<Input extends object, Result = unknown>(type: string) {
   const client = useQueryClient();
   const pending = useRef<{ id: string; input: string } | null>(null);
   return useMutation({
@@ -65,7 +100,7 @@ export function useOperation<Input extends object>(type: string) {
       const fingerprint = JSON.stringify(input);
       if (pending.current?.input !== fingerprint) pending.current = { id: uuidv7(), input: fingerprint };
       const body = { id: pending.current.id, type, input };
-      const reply = await sessionStore.call<{ result: unknown }>('/v1/operations', { method: 'POST', body });
+      const reply = await sessionStore.call<{ result: Result }>('/v1/operations', { method: 'POST', body });
       pending.current = null;
       return reply.result;
     },
