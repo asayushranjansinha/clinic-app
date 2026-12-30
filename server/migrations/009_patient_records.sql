@@ -16,7 +16,7 @@ INSERT INTO form_templates (id, specialty, kind, version, fields) VALUES
   ('01a2c000-0000-7000-8000-000000000001', 'common', 'history', 1, '[
     {"key": "conditions", "label": "Health problems you have or had", "type": "choices",
      "options": ["Diabetes", "High blood pressure", "Heart problem", "Asthma", "Thyroid problem", "Kidney problem",
-                 "Liver problem", "Epilepsy", "Bleeding problem", "Cancer", "Tuberculosis"]},
+                 "Liver problem", "Epilepsy", "Bleeding problem", "Cancer", "Tuberculosis", "None of these"]},
     {"key": "other_conditions", "label": "Any other health problem", "type": "text"},
     {"key": "medicines", "label": "Medicines you take now", "type": "text", "long": true},
     {"key": "blood_thinner", "label": "Do you take a blood thinner, such as aspirin or warfarin?", "type": "yes_no"},

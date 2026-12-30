@@ -22,17 +22,17 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | P3 | Choose a specialty and doctor, then book a free time or take a token | Built |
 | P4 | Move or cancel a visit | Built |
 | P5 | See "running late" and place in today's list | Planned |
-| P6 | See treatment plan and progress, on a chart where the specialty uses one | Planned |
-| P7 | Open prescriptions, shared scans, photos and visit summary | Planned |
-| P8 | See bills, payments and balance; pay by UPI QR | Planned |
+| P6 | See treatment plan and progress, with the tooth or body area named | Built |
+| P7 | Open prescriptions, shared scans, photos and visit summary | Built |
+| P8 | See bills, payments and balance; pay by UPI QR | Built |
 | P9 | Pay inside the app | Planned (needs payment gateway) |
-| P10 | Upload old reports and photos | Planned |
+| P10 | Upload old reports and photos | Built |
 | P11 | Reminders and after-care instructions | Planned |
-| P12 | Fill in medical history before the first visit: conditions, current medicines, pregnancy, allergies | Planned |
-| P13 | Read and accept a treatment estimate | Planned |
+| P12 | Fill in medical history before the first visit: conditions, current medicines, pregnancy, allergies | Built |
+| P13 | Read and accept a treatment estimate | Built |
 | P14 | Join a waiting list for an earlier slot | **Suggested** |
 | P15 | Use the app in Hindi, Bengali or another local language | **Suggested** |
-| P16 | Delete their own login, which Apple requires when an app lets people create accounts | Planned |
+| P16 | Delete their own login, which Apple requires when an app lets people create accounts | Built |
 | P17 | Message the clinic | Later |
 | P18 | Rate a visit or leave a Google review | Later |
 | P19 | See the live token number and expected wait | Built |
@@ -409,7 +409,7 @@ The server enforces this table. A phone is never sent data its user may not see,
 
 | Before the visit | At the clinic | After the visit |
 |---|---|---|
-| Book, move or cancel a visit | See "running late" updates | See treatment progress, on a chart where used |
+| Book, move or cancel a visit | See "running late" updates | See treatment progress, with the tooth or body area named |
 | Pick a doctor, then a free time or a token | See the live token or their place in today's list | Open prescriptions, shared reports and photos |
 | Add family members | | See bills, payments and balance |
 | Upload old reports | | Read after-care instructions, get the next-visit reminder |
@@ -465,6 +465,13 @@ Each code costs money, so the server counts them before sending. All numbers are
 |---|---|---|
 | Appointments, plan and progress, prescriptions, bills | Reports, scans, photos, health readings, visit summary | Private clinical notes, follow-up notes, audit log, other patients |
 
+- **Sharing a visit:** the doctor who wrote it taps "Let the patient see it". That opens the health readings and the parts of the form marked for patients, such as advice. It can be hidden again. Everything else in the notes stays with the clinic.
+- **Medical history:** the patient and the doctor fill in the same form. Doctors see who changed it last; the patient sees when. Allergies written there join the patient's allergy list, and the form never takes one off.
+- **Agreeing to a plan:** the app sends the price and version the patient read. If the doctor changed either meanwhile, the server refuses and the patient reads the new plan.
+- **Files a patient adds** are visible to the doctors at once. The patient can remove one on the day it was added; after that a doctor may have relied on it.
+- **Paying by UPI:** the app draws a QR code and opens a UPI app with the clinic's UPI ID and the amount filled in. The clinic records the payment once it arrives, because UPI does not tell the app.
+- **Deleting a login:** signs out every phone, cancels requests the clinic has not answered and frees the number. Medical records and confirmed visits stay with the clinic.
+
 ### Separation from the staff side
 
 - Patient requests use their own routes (`/v1/me/...`), which only ever read `patients` rows linked to that login. A patient session is refused on every staff route.
@@ -492,6 +499,8 @@ Each code costs money, so the server counts them before sending. All numbers are
 | `POST /v1/patient-auth/code`, `/verify` | Patient sign in |
 | `POST /v1/me/operations` | Send one change by a patient, from their own list of allowed changes |
 | `GET /v1/me/people`, `/doctors`, `/slots`, `/visits`, `/visits/:id/queue` | A patient's family, the doctors, free times, their visits and their place in today's queue |
+| `GET /v1/me/people/:id/record`, `/account`, `/history` | A confirmed person's visits, treatments and prescriptions, their bills, and their medical history |
+| `GET`, `POST /v1/me/people/:id/files`, `GET /v1/me/files/:id` | List, add and open files on the patient side |
 | `GET /v1/requests`, `GET /v1/patients/:id/access` | What came from the app and waits for an answer, and who may see a record (staff) |
 | `GET /v1/doctors` | Doctors with their weekly hours and coming time off (staff) |
 | `GET /v1/slots` | Free times or remaining tokens for a doctor on a day |

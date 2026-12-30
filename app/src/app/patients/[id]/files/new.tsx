@@ -18,7 +18,13 @@ export default function NewFileScreen() {
     <Screen back title="Add a file">
       {data && <Text color={colors.muted}>{`For ${data.patient.fullName}. Only doctors see it until you share it.`}</Text>}
       {file ? (
-        <NewFileForm patientId={id} {...(visitId && { visitId })} file={file} onChooseAgain={() => setFile(null)} />
+        <NewFileForm
+          path={`/v1/patients/${id}/files`}
+          {...(visitId && { fields: { visitId } })}
+          submitLabel="Add to the record"
+          file={file}
+          onChooseAgain={() => setFile(null)}
+        />
       ) : (
         <SourceButtons onPicked={setFile} />
       )}

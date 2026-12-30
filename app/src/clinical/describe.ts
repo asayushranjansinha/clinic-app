@@ -10,8 +10,8 @@ import {
   type ReadingName,
   type TreatmentStatus,
 } from '@clinic/shared';
-import type { Treatment, Visit } from '@/api/types';
-import { formatFullDate } from '@/ui/format';
+import type { MedicalHistory, Treatment, Visit } from '@/api/types';
+import { formatDate, formatFullDate } from '@/ui/format';
 
 export const TREATMENT_STATUS: Record<TreatmentStatus, string> = {
   proposed: 'Not agreed yet',
@@ -23,7 +23,7 @@ export const TREATMENT_STATUS: Record<TreatmentStatus, string> = {
 export const nameTreatment = ({ title, chartKind, sites }: Pick<Treatment, 'title' | 'chartKind' | 'sites'>) =>
   [title, describeSites(chartKind, sites)].filter(Boolean).join(', ');
 
-export const describeProgress = ({ sessionsDone, sessionsPlanned }: Treatment) =>
+export const describeProgress = ({ sessionsDone, sessionsPlanned }: Pick<Treatment, 'sessionsDone' | 'sessionsPlanned'>) =>
   `${sessionsDone} of ${sessionsPlanned} ${sessionsPlanned === 1 ? 'visit' : 'visits'} done`;
 
 function describeAnswer(field: FormField, answer: Answer): string {
@@ -34,7 +34,7 @@ function describeAnswer(field: FormField, answer: Answer): string {
 }
 
 /** What was filled in, in the order of the form. Questions left empty are skipped. */
-export function filledIn({ fields, answers, readings }: Visit): { key: string; label: string; value: string }[] {
+export function filledIn({ fields, answers, readings }: Pick<Visit, 'fields' | 'answers' | 'readings'>): { key: string; label: string; value: string }[] {
   return fields.flatMap((field) => {
     const answer = answers[field.key];
     const value =
@@ -53,6 +53,13 @@ export function describeVisit(visit: Visit): string | undefined {
   const [first] = filledIn(visit);
   if (!first) return undefined;
   return Object.hasOwn(visit.answers, first.key) ? first.value : `${first.label}: ${first.value}`;
+}
+
+/** For a list: the first thing that was filled in, and when. */
+export function describeHistory({ fields, answers }: MedicalHistory, savedOn: string | null, today: string): string {
+  if (!answers || !savedOn) return 'Not filled in yet';
+  const [first] = filledIn({ fields, answers, readings: [] });
+  return [first?.value, formatDate(savedOn, today)].filter(Boolean).join(' · ');
 }
 
 export interface ReadingPoint {

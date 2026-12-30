@@ -10,14 +10,18 @@ import {
 } from '@clinic/shared';
 import type { Visit } from '@/api/types';
 
-/** Notes while they are being written. Numbers stay as typed until they are saved. */
-export interface VisitDraft {
+/** A form while it is being filled in. Numbers stay as typed until they are saved. */
+export interface FormDraft {
   /** Every answer except numbers. */
   answers: Answers;
   /** What was typed for each number question, by its key. */
   numbers: Record<string, string>;
   /** What was typed for each reading, by its type. */
   readings: Record<string, string>;
+}
+
+/** A visit's notes while they are being written. */
+export interface VisitDraft extends FormDraft {
   /** What was done for each treatment worked on, by its id. */
   work: Record<string, string>;
   patientSummary: string;
@@ -25,16 +29,22 @@ export interface VisitDraft {
   returnBy: string | null;
 }
 
+export function formDraftOf({ answers, readings }: Pick<Visit, 'answers' | 'readings'>): FormDraft {
+  const isNumber = ([, answer]: [string, Answer]) => typeof answer === 'number';
+  const entries = Object.entries(answers);
+  return {
+    answers: Object.fromEntries(entries.filter((entry) => !isNumber(entry))),
+    numbers: Object.fromEntries(entries.filter(isNumber).map(([key, answer]) => [key, String(answer)])),
+    readings: Object.fromEntries(readings.map(({ type, value }) => [type, String(value)])),
+  };
+}
+
 export function draftOf(visit: Visit | undefined): VisitDraft {
   if (!visit) {
     return { answers: {}, numbers: {}, readings: {}, work: {}, patientSummary: '', notes: '', returnBy: null };
   }
-  const isNumber = ([, answer]: [string, Answer]) => typeof answer === 'number';
-  const entries = Object.entries(visit.answers);
   return {
-    answers: Object.fromEntries(entries.filter((entry) => !isNumber(entry))),
-    numbers: Object.fromEntries(entries.filter(isNumber).map(([key, answer]) => [key, String(answer)])),
-    readings: Object.fromEntries(visit.readings.map(({ type, value }) => [type, String(value)])),
+    ...formDraftOf(visit),
     work: Object.fromEntries(visit.work.map(({ treatmentId, workDone }) => [treatmentId, workDone ?? ''])),
     patientSummary: visit.patientSummary ?? '',
     notes: visit.notes ?? '',
@@ -55,8 +65,8 @@ export function isReadingWrong(type: string, text: string): boolean {
   return text.trim() !== '' && (!part || readNumber(text, part.min, part.max) === null);
 }
 
-/** The part of a saved visit that comes from the draft, or null while a number is wrong. */
-export function contentOf(draft: VisitDraft, fields: readonly FormField[]) {
+/** What a filled-in form says, or null while a number is wrong. */
+export function formContentOf(draft: FormDraft, fields: readonly FormField[]): { answers: Answers; readings: Reading[] } | null {
   const answers: Answers = {};
   for (const [key, answer] of Object.entries(draft.answers)) {
     const value = typeof answer === 'string' ? answer.trim() : answer;
@@ -75,9 +85,14 @@ export function contentOf(draft: VisitDraft, fields: readonly FormField[]) {
     if (isReadingWrong(type, text)) return null;
     if (text.trim()) readings.push({ type, value: readNumber(text)! });
   }
-  return {
-    answers,
-    readings,
+  return { answers, readings };
+}
+
+/** The part of a saved visit that comes from the draft, or null while a number is wrong. */
+export function contentOf(draft: VisitDraft, fields: readonly FormField[]) {
+  const content = formContentOf(draft, fields);
+  return content && {
+    ...content,
     work: Object.entries(draft.work).map(([treatmentId, workDone]) => ({ treatmentId, workDone: workDone.trim() || null })),
     patientSummary: draft.patientSummary.trim() || null,
     notes: draft.notes.trim() || null,

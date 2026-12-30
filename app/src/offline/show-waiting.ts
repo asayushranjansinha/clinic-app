@@ -215,6 +215,7 @@ function writeVisit(
     notes: input.notes,
     patientSummary: input.patientSummary,
     returnBy: input.returnBy,
+    shared: before?.shared ?? false,
     work: input.work.map(({ treatmentId, workDone }) => {
       const treatment = record.treatments.find(({ id }) => id === treatmentId);
       const earlier = before?.work.find((one) => one.treatmentId === treatmentId);

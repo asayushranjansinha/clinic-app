@@ -2,9 +2,7 @@
 
 import { formatReading, READINGS } from '@clinic/shared';
 import { useRouter } from 'expo-router';
-import { ClipboardPlus, NotebookPen, ScanLine } from 'lucide-react-native';
-import { type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ClipboardPlus, HeartPulse, NotebookPen, ScanLine } from 'lucide-react-native';
 import { useRecord, useSetup } from '@/api/queries';
 import { PatientFiles } from '@/files/patient-files';
 import { Button } from '@/ui/button';
@@ -12,9 +10,8 @@ import { Chip } from '@/ui/chip';
 import { NotSaved, Pending } from '@/ui/feedback';
 import { formatDate } from '@/ui/format';
 import { List, Row } from '@/ui/list';
-import { Text } from '@/ui/text';
-import { colors, space } from '@/ui/theme';
-import { describeProgress, describeVisit, nameTreatment, READING_NAMES, readingHistory, TREATMENT_STATUS } from './describe';
+import { Section } from '@/ui/section';
+import { describeHistory, describeProgress, describeVisit, nameTreatment, READING_NAMES, readingHistory, TREATMENT_STATUS } from './describe';
 
 /** What a doctor needs before seeing a patient: treatments, readings, conditions and past notes. */
 export function CareSummary({ patientId, canAdd }: { patientId: string; canAdd: boolean }) {
@@ -25,7 +22,7 @@ export function CareSummary({ patientId, canAdd }: { patientId: string; canAdd: 
     const retry = () => void Promise.all([record.refetch(), setup.refetch()]);
     return <Pending error={record.error ?? setup.error} onRetry={retry} />;
   }
-  const { today, visits, treatments, conditions, files, incomplete } = record.data;
+  const { today, visits, treatments, conditions, files, history, incomplete } = record.data;
   const readings = READING_NAMES.map((name) => ({ name, history: readingHistory(name, visits) })).filter(
     ({ history }) => history.length > 0,
   );
@@ -33,6 +30,16 @@ export function CareSummary({ patientId, canAdd }: { patientId: string; canAdd: 
   return (
     <>
       {incomplete && <NotSaved what="Earlier notes and treatments are" />}
+      {history && (
+        <List>
+          <Row
+            icon={HeartPulse}
+            title="Medical history"
+            detail={describeHistory(history, history.saved?.on ?? null, today)}
+            onPress={() => router.push({ pathname: '/patients/[id]/history', params })}
+          />
+        </List>
+      )}
       <Section title="Treatments" isEmpty={treatments.length === 0}>
         {treatments.map((treatment) => (
           <Row
@@ -109,14 +116,3 @@ export function CareSummary({ patientId, canAdd }: { patientId: string; canAdd: 
     </>
   );
 }
-
-function Section({ title, isEmpty = false, children }: { title: string; isEmpty?: boolean; children: ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <Text variant="heading">{title}</Text>
-      {isEmpty ? <Text color={colors.muted}>None yet.</Text> : <List>{children}</List>}
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({ section: { gap: space.md } });

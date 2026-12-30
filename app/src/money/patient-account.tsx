@@ -3,18 +3,17 @@
 import { formatMoney } from '@clinic/shared';
 import { useRouter } from 'expo-router';
 import { HandCoins, ReceiptText } from 'lucide-react-native';
-import { type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
 import type { Account } from '@/api/types';
 import { usePermissions } from '@/session/use-session';
 import { Button } from '@/ui/button';
-import { HeroCard } from '@/ui/card';
 import { Chip } from '@/ui/chip';
 import { NotSaved } from '@/ui/feedback';
 import { formatDate, formatMoment } from '@/ui/format';
-import { List, Row } from '@/ui/list';
+import { Row } from '@/ui/list';
+import { Section } from '@/ui/section';
 import { Text } from '@/ui/text';
-import { colors, space } from '@/ui/theme';
+import { colors } from '@/ui/theme';
+import { BalanceCard } from './balance-card';
 import { billStatus, describeLines, describeReceipt, signedAmount } from './describe';
 
 /** One patient's bills and payments, the latest first. */
@@ -25,15 +24,7 @@ export function PatientAccount({ patientId, name, account }: { patientId: string
   const params = { id: patientId };
   return (
     <>
-      <HeroCard>
-        <Text variant="caption" color={colors.onPrimaryMuted}>{name}</Text>
-        <View style={styles.balance}>
-          <Text variant="display" color={colors.onPrimary}>{formatMoney(due > 0 ? due : advance)}</Text>
-          <Text color={colors.onPrimaryMuted}>
-            {incomplete ? 'taken on this phone' : describeRest(due, advance)}
-          </Text>
-        </View>
-      </HeroCard>
+      <BalanceCard name={name} account={account} />
       {incomplete && <NotSaved what="Earlier bills and payments are" />}
       {unbilled.length > 0 && (
         <Text color={colors.muted}>No bill yet for {unbilled.map(({ title }) => title).join('; ')}.</Text>
@@ -84,19 +75,3 @@ export function PatientAccount({ patientId, name, account }: { patientId: string
     </>
   );
 }
-
-function describeRest(due: number, advance: number): string {
-  if (due > 0) return 'to pay';
-  return advance > 0 ? 'paid in advance, used by the next bill' : 'Nothing to pay';
-}
-
-function Section({ title, isEmpty, children }: { title: string; isEmpty: boolean; children: ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <Text variant="heading">{title}</Text>
-      {isEmpty ? <Text color={colors.muted}>None yet.</Text> : <List>{children}</List>}
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({ balance: { gap: space.xs }, section: { gap: space.md } });

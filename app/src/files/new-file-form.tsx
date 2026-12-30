@@ -15,24 +15,27 @@ import { discard, type PickedFile } from './pick';
 import { useUpload } from './use-upload';
 
 interface NewFileFormProps {
-  patientId: string;
-  visitId?: string;
+  /** The address that takes the file. */
+  path: string;
+  /** Sent along with the file, such as the visit it belongs to. */
+  fields?: Record<string, string>;
+  submitLabel: string;
   file: PickedFile;
   onChooseAgain: () => void;
 }
 
 /** What the chosen file is, before it goes into the patient's record. */
-export function NewFileForm({ patientId, visitId, file, onChooseAgain }: NewFileFormProps) {
+export function NewFileForm({ path, fields, submitLabel, file, onChooseAgain }: NewFileFormProps) {
   const router = useRouter();
   const [draft, setDraft] = useState<FileDraft>({ kind: file.isPhoto ? 'photo' : 'report', title: '' });
-  const upload = useUpload(`/v1/patients/${patientId}/files`, MAX_FILE_MB);
+  const upload = useUpload(path, MAX_FILE_MB);
   useLeaveGuard(!upload.isSuccess);
   useEffect(() => () => discard(file), [file]);
   useEffect(() => {
     if (upload.isSuccess) router.back();
   }, [upload.isSuccess, router]);
 
-  const save = () => upload.mutate({ file, fields: { ...draft, ...(visitId && { visitId }) } });
+  const save = () => upload.mutate({ file, fields: { ...draft, ...fields } });
   return (
     <>
       {file.isPhoto ? (
@@ -44,7 +47,7 @@ export function NewFileForm({ patientId, visitId, file, onChooseAgain }: NewFile
       )}
       <FileFields draft={draft} onChange={setDraft} />
       <ErrorNote error={upload.error} />
-      <Button label="Add to the record" busy={upload.isPending} onPress={save} />
+      <Button label={submitLabel} busy={upload.isPending} onPress={save} />
       <Button label="Choose something else" kind="quiet" disabled={upload.isPending} onPress={onChooseAgain} />
     </>
   );

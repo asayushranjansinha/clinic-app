@@ -1,10 +1,9 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { billPage, formatMoney, parseMoney } from '@clinic/shared';
+import { billPage, parseMoney } from '@clinic/shared';
 import { useRouter } from 'expo-router';
 import { HandCoins } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 import { useOperation } from '@/api/queries';
 import type { Bill, Patient } from '@/api/types';
 import { onPaper } from '@/documents/paper';
@@ -12,46 +11,21 @@ import { PaperActions } from '@/documents/paper-actions';
 import { useLetterhead } from '@/documents/use-letterhead';
 import { usePermissions } from '@/session/use-session';
 import { Button } from '@/ui/button';
-import { Chip } from '@/ui/chip';
 import { ErrorNote } from '@/ui/feedback';
 import { Field } from '@/ui/field';
-import { formatFullDate } from '@/ui/format';
-import { List, Row } from '@/ui/list';
-import { Text } from '@/ui/text';
-import { colors, radius, space } from '@/ui/theme';
-import { billStatus, dueOn } from './describe';
+import { BillStatement } from './bill-statement';
+import { dueOn } from './describe';
 import { ReasonStep } from './reason-step';
 
 export function BillDetails({ bill, patient }: { bill: Bill; patient: Patient }) {
   const router = useRouter();
   const may = usePermissions();
-  const { id, patientId, number, issuedOn, lines, discount, total, paid, cancelled, cancelReason } = bill;
+  const { id, patientId, number, cancelled, cancelReason } = bill;
   const due = dueOn(bill);
   const letterhead = useLetterhead();
   return (
     <>
-      <View style={styles.head}>
-        <Text variant="title">{number}</Text>
-        <Text color={colors.muted}>{formatFullDate(issuedOn)}</Text>
-        <Chip label={billStatus(bill)} tone={billStatus(bill) === 'Paid' ? 'highlight' : 'neutral'} />
-      </View>
-      {cancelReason && <Text color={colors.muted}>Cancelled: {cancelReason}</Text>}
-      <List>
-        {lines.map((line) => (
-          <Row
-            key={line.serviceId ?? line.treatmentId}
-            title={line.title}
-            {...(line.quantity > 1 && { detail: `${line.quantity} × ${formatMoney(line.amount / line.quantity)}` })}
-            trailing={<Text variant="label">{formatMoney(line.amount)}</Text>}
-          />
-        ))}
-      </List>
-      <View style={styles.sums}>
-        {discount > 0 && <Sum label="Discount" value={`−${formatMoney(discount)}`} />}
-        <Sum label="Total" value={formatMoney(total)} />
-        {!cancelled && <Sum label="Paid" value={formatMoney(paid)} />}
-        {due > 0 && <Sum label="To pay" value={formatMoney(due)} strong />}
-      </View>
+      <BillStatement bill={bill} cancelReason={cancelReason} />
       {due > 0 && (
         <Button
           label="Take a payment"
@@ -64,15 +38,6 @@ export function BillDetails({ bill, patient }: { bill: Bill; patient: Patient })
       )}
       {may('payments.adjust') && !cancelled && <Adjust bill={bill} />}
     </>
-  );
-}
-
-function Sum({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <View accessible style={styles.sum}>
-      <Text color={strong ? colors.ink : colors.muted}>{label}</Text>
-      <Text variant={strong ? 'heading' : 'label'}>{value}</Text>
-    </View>
   );
 }
 
@@ -126,9 +91,3 @@ function Adjust({ bill: { id, version, lines, discount } }: { bill: Bill }) {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  head: { gap: space.sm, alignItems: 'flex-start' },
-  sums: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.md },
-  sum: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-});

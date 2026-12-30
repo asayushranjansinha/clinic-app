@@ -14,7 +14,10 @@ export interface Paper {
   fileName: string;
 }
 
-export const onPaper = (patient: Pick<Patient, 'fullName' | 'phone' | 'birthYear' | 'gender' | 'allergies'>): PersonOnPaper => ({
+/** The details of a patient that go on paper. */
+export type PaperPatient = Pick<Patient, 'fullName' | 'phone' | 'birthYear' | 'gender' | 'allergies'>;
+
+export const onPaper = (patient: PaperPatient): PersonOnPaper => ({
   fullName: patient.fullName,
   about: describePerson(patient),
   phone: patient.phone,

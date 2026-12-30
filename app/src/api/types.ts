@@ -188,6 +188,18 @@ export interface Visit {
   patientSummary: string | null;
   returnBy: string | null;
   work: { treatmentId: string; title: string; sessionNo: number; workDone: string | null }[];
+  /** Whether the patient can read the advice and readings. */
+  shared: boolean;
+}
+
+/** What a patient told about their health, on the clinic's form. */
+export interface MedicalHistory {
+  /** The version of the patient's details, to send back with a change. */
+  version: number;
+  fields: FormField[];
+  /** Null until someone filled it in, which is not the same as having no health problems. */
+  answers: Answers | null;
+  allergies: string[];
 }
 
 export interface ChartCondition {
@@ -221,6 +233,8 @@ export interface PatientRecord {
   prescriptions: Prescription[];
   /** The newest first. */
   files: PatientFile[];
+  /** Null when the phone has no saved copy. */
+  history: (MedicalHistory & { saved: { on: string; id: string; name: string } | null }) | null;
   /** Set when the phone has no saved copy, so earlier history may exist. */
   incomplete?: true;
 }

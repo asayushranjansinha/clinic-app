@@ -11,8 +11,10 @@ import { Chip } from '@/ui/chip';
 import { formatDate, formatFullDate } from '@/ui/format';
 import { List, Row } from '@/ui/list';
 import { Text } from '@/ui/text';
-import { colors, radius, space } from '@/ui/theme';
+import { colors, space } from '@/ui/theme';
 import { filledIn } from './describe';
+import { Findings } from './findings';
+import { ShareVisit } from './share-visit';
 
 interface VisitNotesProps {
   visit: Visit;
@@ -49,16 +51,7 @@ export function VisitNotes({ visit, today, children }: VisitNotesProps) {
           ))}
         </List>
       )}
-      {findings.length > 0 && (
-        <View style={styles.findings}>
-          {findings.map(({ key, label, value }) => (
-            <View key={key} accessible style={styles.finding}>
-              <Text variant="caption" color={colors.muted}>{label}</Text>
-              <Text variant="label">{value}</Text>
-            </View>
-          ))}
-        </View>
-      )}
+      <Findings findings={findings} />
       {(patientSummary || notes || returnBy) && (
         <List>
           {patientSummary && <Row icon={MessageSquareText} title={patientSummary} detail="Advice for the patient" />}
@@ -69,6 +62,7 @@ export function VisitNotes({ visit, today, children }: VisitNotesProps) {
       {!work.length && !findings.length && !patientSummary && !notes && !returnBy && (
         <Text color={colors.muted}>Nothing was written down for this visit.</Text>
       )}
+      {isMine && finished && <ShareVisit visit={visit} />}
       {children}
       {finished && (
         <Button
@@ -96,8 +90,4 @@ export function VisitNotes({ visit, today, children }: VisitNotesProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  head: { gap: space.xs, alignItems: 'flex-start' },
-  findings: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.lg },
-  finding: { gap: 2 },
-});
+const styles = StyleSheet.create({ head: { gap: space.xs, alignItems: 'flex-start' } });

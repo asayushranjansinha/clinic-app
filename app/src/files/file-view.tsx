@@ -11,11 +11,11 @@ import { openFile } from './open-file';
 import { forgetTemporaryFiles } from './temporary';
 
 /** Shows a photo or a PDF, which can be zoomed. The phone keeps no copy afterwards. */
-export function FileView({ file: { id, type } }: { file: PatientFile }) {
+export function FileView({ path, file: { id, type } }: { path: string; file: Pick<PatientFile, 'id' | 'type'> }) {
   const screen = useWindowDimensions();
   const { data: opened, error, refetch } = useQuery({
-    queryKey: ['file', id],
-    queryFn: () => openFile(id, type),
+    queryKey: ['file', path],
+    queryFn: () => openFile(path, id, type),
     gcTime: 0,
     networkMode: 'always',
   });

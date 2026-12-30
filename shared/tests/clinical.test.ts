@@ -11,6 +11,7 @@ import {
   isSiteOf,
   parseMoney,
   readingTypesOf,
+  toggleOption,
 } from '../src/index.ts';
 
 const fields: FormField[] = [
@@ -53,4 +54,13 @@ test('money survives being typed and shown', () => {
   for (const wrong of ['', '-5', '1.234', 'ten', '1e5']) assert.equal(parseMoney(wrong), null, wrong);
   assert.equal(formatMoney(12345600), '₹1,23,456');
   assert.equal(formatMoney(9950), '₹99.50');
+});
+
+test('"None of these" never stands beside another option', () => {
+  assert.deepEqual(toggleOption(['Fever'], 'None of these'), ['None of these']);
+  assert.deepEqual(toggleOption(['None of these'], 'Cough'), ['Cough']);
+  assert.deepEqual(toggleOption(['Fever', 'Cough'], 'Fever'), ['Cough']);
+  const health: FormField[] = [{ key: 'health', label: 'Health', type: 'choices', options: ['Asthma', 'None of these'] }];
+  assert.equal(findWrongAnswer(health, { health: ['None of these'] }), null);
+  assert.equal(findWrongAnswer(health, { health: ['Asthma', 'None of these'] }), 'Health');
 });

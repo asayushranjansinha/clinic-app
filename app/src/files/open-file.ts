@@ -18,11 +18,11 @@ export interface OpenFile {
   ratio: number | null;
 }
 
-/** Brings a patient's file to the phone. */
-export async function openFile(id: string, type: FileType): Promise<OpenFile> {
+/** Brings a file to the phone from its address on the server. */
+export async function openFile(path: string, id: string, type: FileType): Promise<OpenFile> {
   const file = temporaryFile(`${id}.${EXTENSIONS[type]}`);
   if (!file.exists) {
-    const { bytes } = await sessionStore.withAccess((token) => fetchFile(`/v1/files/${id}`, token));
+    const { bytes } = await sessionStore.withAccess((token) => fetchFile(path, token));
     await file.write(bytes);
   }
   if (type === 'application/pdf') return { uri: file.uri, ratio: null };

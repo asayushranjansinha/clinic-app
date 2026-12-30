@@ -27,6 +27,15 @@ export type Answers = Record<string, Answer>;
 const DATE = /^\d{4}-\d\d-\d\d$/;
 export const MAX_ANSWER_LENGTH = 2000;
 
+/** An option that rules out all the others of its question. */
+const NONE = 'None of these';
+
+/** The options chosen after one is tapped. "None of these" and the rest never stand together. */
+export function toggleOption(chosen: readonly string[], option: string): string[] {
+  if (chosen.includes(option)) return chosen.filter((one) => one !== option);
+  return option === NONE ? [NONE] : [...chosen.filter((one) => one !== NONE), option];
+}
+
 function accepts(field: FormField, answer: Answer): boolean {
   switch (field.type) {
     case 'text':
@@ -47,6 +56,7 @@ function accepts(field: FormField, answer: Answer): boolean {
         Array.isArray(answer) &&
         answer.length > 0 &&
         new Set(answer).size === answer.length &&
+        (answer.length === 1 || !answer.includes(NONE)) &&
         answer.every((option) => field.options.includes(option))
       );
     case 'date':

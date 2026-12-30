@@ -62,6 +62,17 @@ export default function RootLayout() {
             <Stack.Screen name="my/people/new" />
             <Stack.Screen name="my/people/[id]/index" />
             <Stack.Screen name="my/people/[id]/edit" />
+            <Stack.Screen name="my/people/[id]/care/index" />
+            <Stack.Screen name="my/people/[id]/care/[visitId]" />
+            <Stack.Screen name="my/people/[id]/treatments/[treatmentId]" />
+            <Stack.Screen name="my/people/[id]/prescriptions/[prescriptionId]" />
+            <Stack.Screen name="my/people/[id]/money/index" />
+            <Stack.Screen name="my/people/[id]/money/pay" />
+            <Stack.Screen name="my/people/[id]/money/[billId]" />
+            <Stack.Screen name="my/people/[id]/files/index" />
+            <Stack.Screen name="my/people/[id]/files/new" />
+            <Stack.Screen name="my/people/[id]/files/[fileId]" />
+            <Stack.Screen name="my/people/[id]/history" />
           </Stack.Protected>
           <Stack.Protected guard={may('patients.manage')}>
             <Stack.Screen name="requests" />
@@ -71,6 +82,7 @@ export default function RootLayout() {
             <Stack.Screen name="patients/[id]/edit" />
           </Stack.Protected>
           <Stack.Protected guard={may('clinical.read')}>
+            <Stack.Screen name="patients/[id]/history" />
             <Stack.Screen name="patients/[id]/chart" />
             <Stack.Screen name="patients/[id]/readings/[name]" />
             <Stack.Screen name="patients/[id]/treatments/new" />

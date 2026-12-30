@@ -1,8 +1,7 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { describeSites, formatMoney, nextTreatmentStatuses, type TreatmentStatus } from '@clinic/shared';
+import { nextTreatmentStatuses, type TreatmentStatus } from '@clinic/shared';
 import { useRouter } from 'expo-router';
-import { CalendarDays, IndianRupee, MapPin, Repeat, Stethoscope } from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useOperation } from '@/api/queries';
@@ -14,8 +13,8 @@ import { formatDate } from '@/ui/format';
 import { List, Row } from '@/ui/list';
 import { Text } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
-import { describeProgress, TREATMENT_STATUS } from './describe';
 import { type PlanDraft, PlanFields, planOf } from './plan-fields';
+import { TreatmentFacts } from './treatment-facts';
 
 interface TreatmentDetailsProps {
   treatment: Treatment;
@@ -25,25 +24,11 @@ interface TreatmentDetailsProps {
 
 export function TreatmentDetails({ treatment, visits, today }: TreatmentDetailsProps) {
   const router = useRouter();
-  const { id, patientId, title, chartKind, sites, status, price, gapDays, startedOn, doctor } = treatment;
+  const { id, patientId } = treatment;
   const sessions = visits.filter(({ work }) => work.some(({ treatmentId }) => treatmentId === id));
   return (
     <>
-      <View style={styles.head}>
-        <Text variant="title">{title}</Text>
-        <Chip label={TREATMENT_STATUS[status]} tone={status === 'active' ? 'highlight' : 'neutral'} />
-      </View>
-      <List>
-        {sites.length > 0 && <Row icon={MapPin} title={describeSites(chartKind, sites)} />}
-        <Row
-          icon={Repeat}
-          title={describeProgress(treatment)}
-          {...(gapDays !== null && { detail: gapDays === 1 ? 'Every day' : `Every ${gapDays} days` })}
-        />
-        <Row icon={IndianRupee} title={formatMoney(price)} detail="Price for the whole treatment" />
-        <Row icon={Stethoscope} title={doctor.name} detail="Planned by" />
-        {startedOn && <Row icon={CalendarDays} title={formatDate(startedOn, today)} detail="Started" />}
-      </List>
+      <TreatmentFacts treatment={treatment} today={today} />
       <TreatmentSteps treatment={treatment} />
       <View style={styles.section}>
         <Text variant="heading">Visits</Text>
@@ -144,7 +129,4 @@ function TreatmentSteps({ treatment }: { treatment: Treatment }) {
   );
 }
 
-const styles = StyleSheet.create({
-  head: { gap: space.sm, alignItems: 'flex-start' },
-  section: { gap: space.md },
-});
+const styles = StyleSheet.create({ section: { gap: space.md } });

@@ -20,6 +20,22 @@ export function parseMoney(text: string): number | null {
 export type PaymentMode = 'cash' | 'upi' | 'card';
 export const PAYMENT_MODES: Readonly<Record<PaymentMode, string>> = { cash: 'Cash', upi: 'UPI', card: 'Card' };
 
+interface UpiPayment {
+  upiId: string;
+  /** Who gets the money. */
+  name: string;
+  amount: number;
+  note: string;
+}
+
+/** Opens any UPI app with everything filled in. The same text works as a QR code. */
+export function upiLink({ upiId, name, amount, note }: UpiPayment): string {
+  const parts = { pa: upiId, pn: name, am: (amount / 100).toFixed(2), cu: 'INR', tn: note };
+  return `upi://pay?${Object.entries(parts)
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join('&')}`;
+}
+
 /**
  * The day's cash that should be in the drawer. When more was given back than came in,
  * the rest came out of the change kept there, so nothing from the day itself is left.

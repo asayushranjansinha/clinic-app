@@ -6,6 +6,7 @@ import { CalendarPlus, Pencil, ShieldCheck } from 'lucide-react-native';
 import { Alert } from 'react-native';
 import { splitVisits } from '@/my/describe';
 import { useMyChange, useMyPeople, useMyVisits } from '@/my/queries';
+import { RecordLinks } from '@/my/record-links';
 import type { Person } from '@/my/types';
 import { VisitRows } from '@/my/visit-rows';
 import { describePerson } from '@/patients/describe';
@@ -47,7 +48,7 @@ export default function PersonScreen() {
               title={person.confirmed ? 'Confirmed by the clinic' : 'Not confirmed yet'}
               detail={
                 person.confirmed
-                  ? 'Visits you book are confirmed at once.'
+                  ? 'The records below are open to you, and visits you book are confirmed at once.'
                   : 'At the first visit the clinic checks who this is. Until then it answers each visit you ask for.'
               }
             />
@@ -58,6 +59,7 @@ export default function PersonScreen() {
             onPress={() => router.push({ pathname: '/my/book', params: { personId: id } })}
           />
           <Coming personId={id} />
+          <RecordLinks person={person} />
           <Button
             label="Edit details"
             kind="soft"

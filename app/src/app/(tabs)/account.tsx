@@ -11,6 +11,7 @@ import { brand } from '@/brand';
 import { LegalRows } from '@/legal/legal-rows';
 import { MyProfileHead } from '@/my/my-profile-head';
 import { useUnsent } from '@/offline/use-offline';
+import { DeleteLogin } from '@/session/delete-login';
 import { sessionStore } from '@/session/session-store';
 import { usePermissions, useSession } from '@/session/use-session';
 import { describeRoles } from '@/team/roles';
@@ -68,6 +69,7 @@ export default function Account() {
           onPress={confirmSignOut}
         />
       </List>
+      {!isStaff && <DeleteLogin />}
       <Text variant="caption" color={colors.muted} style={styles.legal}>
         {brand.clinicName}, version {Constants.expoConfig?.version}
         {'\n'}© 2026 Ayush Ranjan Sinha. All rights reserved.

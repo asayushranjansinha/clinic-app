@@ -227,7 +227,7 @@ export async function readSlots(doctorId: string, date: string): Promise<OpenSes
 
 export const readRecord = async (patientId: string): Promise<PatientRecord> =>
   showRecord(
-    await readAbout<PatientRecord>(patientId, 'record', { today: '', visits: [], treatments: [], conditions: [], prescriptions: [], files: [] }),
+    await readAbout<PatientRecord>(patientId, 'record', { today: '', visits: [], treatments: [], conditions: [], prescriptions: [], files: [], history: null }),
     patientId,
     outbox.waiting(),
     known,

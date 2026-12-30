@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { OpenSession } from '@/api/types';
 import { useSendOnce } from '@/api/use-send-once';
 import { read } from '@/offline/reads';
 import { sessionStore } from '@/session/session-store';
-import type { MyDoctors, MyVisits, Person, Queue } from './types';
+import type { MyAccount, MyDoctors, MyFile, MyHistory, MyRecord, MyVisits, Person, Queue } from './types';
 
 /** The clinic confirms and moves visits too, so an open page asks again this often. */
 const VISITS_REFRESH_MS = 60_000;
@@ -49,6 +49,31 @@ export const useQueue = (visitId: string, enabled: boolean) =>
     queryFn: async () => (await sessionStore.call<{ queue: Queue | null }>(`/v1/me/visits/${visitId}/queue`)).queue,
     refetchInterval: QUEUE_REFRESH_MS,
     enabled,
+  });
+
+/** What belongs to one person. The record and the account open once the clinic has confirmed them. */
+export const myRecord = (personId: string) =>
+  queryOptions({
+    queryKey: ['my', 'record', personId],
+    queryFn: () => read<MyRecord>(`/v1/me/people/${personId}/record`),
+  });
+
+export const myAccount = (personId: string) =>
+  queryOptions({
+    queryKey: ['my', 'account', personId],
+    queryFn: () => read<MyAccount>(`/v1/me/people/${personId}/account`),
+  });
+
+export const myHistory = (personId: string) =>
+  queryOptions({
+    queryKey: ['my', 'history', personId],
+    queryFn: () => read<MyHistory>(`/v1/me/people/${personId}/history`),
+  });
+
+export const myFiles = (personId: string) =>
+  queryOptions({
+    queryKey: ['my', 'files', personId],
+    queryFn: async () => (await read<{ files: MyFile[] }>(`/v1/me/people/${personId}/files`)).files,
   });
 
 /** Sends one kind of change by a patient. These always need the clinic's answer. */

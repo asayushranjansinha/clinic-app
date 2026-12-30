@@ -45,7 +45,7 @@ export function FileDetails({ file, remove }: { file: PatientFile; remove: Remov
         <Text color={colors.muted}>{`Added by ${file.addedBy.name}, ${formatFullDate(file.addedOn)}`}</Text>
         <Chip label={file.shared ? 'Patient can see it' : 'Only doctors see it'} tone={file.shared ? 'highlight' : 'neutral'} />
       </View>
-      <FileView file={file} />
+      <FileView path={`/v1/files/${file.id}`} file={file} />
       {may('clinical.write') && draft && (
         <>
           <FileFields draft={draft} onChange={setDraft} />

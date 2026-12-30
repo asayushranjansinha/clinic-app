@@ -1,20 +1,20 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { type Answer, type FormField, MAX_ANSWER_LENGTH } from '@clinic/shared';
+import { type Answer, type FormField, MAX_ANSWER_LENGTH, toggleOption } from '@clinic/shared';
 import { Choice } from '@/ui/choice';
 import { Field } from '@/ui/field';
 import { DayField } from '@/ui/moment-field';
 import { ReadingField } from './reading-field';
-import { readNumber, type VisitDraft } from './visit-draft';
+import { type FormDraft, readNumber } from './visit-draft';
 
 const toOption = (value: string) => ({ value, label: value });
 const YES_NO = ['Yes', 'No'].map(toOption);
 
 interface FormFieldsProps {
   fields: readonly FormField[];
-  draft: VisitDraft;
+  draft: FormDraft;
   today: string;
-  onChange: (changes: Partial<VisitDraft>) => void;
+  onChange: (changes: Partial<FormDraft>) => void;
 }
 
 /** Draws whichever questions a specialty asks. Nothing here knows about any one specialty. */
@@ -92,9 +92,7 @@ export function FormFields({ fields, draft, today, onChange }: FormFieldsProps) 
             label={label}
             options={field.options.map(toOption)}
             selected={chosen}
-            onToggle={(option) =>
-              setAnswer(key, chosen.includes(option) ? chosen.filter((one) => one !== option) : [...chosen, option])
-            }
+            onToggle={(option) => setAnswer(key, toggleOption(chosen, option))}
           />
         );
       }

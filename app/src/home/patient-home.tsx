@@ -7,6 +7,7 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { useClinic } from '@/api/queries';
 import { splitVisits } from '@/my/describe';
 import { useMyPeople, useMyVisits } from '@/my/queries';
+import { ToDo } from '@/my/to-do';
 import { VisitCard } from '@/my/visit-card';
 import { VisitRows } from '@/my/visit-rows';
 import { Button } from '@/ui/button';
@@ -68,6 +69,7 @@ export function PatientHome() {
       ) : (
         <Button label="Book a visit" icon={CalendarPlus} onPress={() => router.push('/my/book')} />
       )}
+      <ToDo people={people.data} />
       {later.length > 0 && (
         <View style={styles.section}>
           <Text variant="heading">Also coming up</Text>

@@ -3,31 +3,34 @@
 import { formatMoney, PAYMENT_MODES } from '@clinic/shared';
 import type { Account, Bill, Receipt } from '@/api/types';
 
-export const dueOn = (bill: Bill): number => (bill.cancelled ? 0 : bill.total - bill.paid);
+/** A bill without what only the clinic knows about it. */
+export type PlainBill = Omit<Bill, 'patientId' | 'cancelReason'>;
 
-export function billStatus(bill: Bill): string {
+export const dueOn = (bill: PlainBill): number => (bill.cancelled ? 0 : bill.total - bill.paid);
+
+export function billStatus(bill: PlainBill): string {
   if (bill.cancelled) return 'Cancelled';
   if (dueOn(bill) === 0) return 'Paid';
   return bill.paid > 0 ? 'Part paid' : 'Not paid';
 }
 
 /** For example "Consultation and 2 more". */
-export function describeLines({ lines }: Bill): string {
+export function describeLines({ lines }: PlainBill): string {
   const [first, ...others] = lines;
   return others.length ? `${first?.title} and ${others.length} more` : (first?.title ?? '');
 }
 
-export function describeBalance({ due, advance, incomplete }: Account): string {
+export function describeBalance({ due, advance, incomplete }: Pick<Account, 'due' | 'advance' | 'incomplete'>): string {
   if (incomplete) return 'Balance not on this phone';
   if (due > 0) return `${formatMoney(due)} to pay`;
   return advance > 0 ? `${formatMoney(advance)} paid in advance` : 'Nothing to pay';
 }
 
-export function describeReceipt({ kind, mode }: Receipt): string {
+export function describeReceipt({ kind, mode }: Pick<Receipt, 'kind' | 'mode'>): string {
   return kind === 'payment' ? `Paid by ${wayOf(mode)}` : `Given back by ${wayOf(mode)}`;
 }
 
 const wayOf = (mode: Receipt['mode']) => (mode === 'upi' ? PAYMENT_MODES.upi : PAYMENT_MODES[mode].toLowerCase());
 
 /** Money given back is shown as leaving the clinic. */
-export const signedAmount = ({ kind, amount }: Receipt): string => `${kind === 'refund' ? '−' : ''}${formatMoney(amount)}`;
+export const signedAmount = ({ kind, amount }: Pick<Receipt, 'kind' | 'amount'>): string => `${kind === 'refund' ? '−' : ''}${formatMoney(amount)}`;

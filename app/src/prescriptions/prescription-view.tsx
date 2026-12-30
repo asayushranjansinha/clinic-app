@@ -2,14 +2,13 @@
 
 import { describeMedicine, type Prescription, prescriptionPage } from '@clinic/shared';
 import { MessageSquareText, Pill } from 'lucide-react-native';
-import type { Patient } from '@/api/types';
-import { onPaper } from '@/documents/paper';
+import { onPaper, type PaperPatient } from '@/documents/paper';
 import { PaperActions } from '@/documents/paper-actions';
 import { useLetterhead } from '@/documents/use-letterhead';
 import { List, Row } from '@/ui/list';
 
 interface PrescriptionViewProps {
-  patient: Patient;
+  patient: PaperPatient;
   prescription: Prescription;
   returnBy: string | null;
 }
