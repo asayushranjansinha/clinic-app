@@ -38,6 +38,8 @@ export function Screen({ title, softTitle, header, back = false, refreshControl,
       <ScrollView
         refreshControl={refreshControl}
         keyboardShouldPersistTaps="handled"
+        // Number pads have no key to close them, so a downward drag does.
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + space.md, paddingBottom }]}
       >

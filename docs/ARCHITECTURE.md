@@ -233,7 +233,7 @@ erDiagram
 | `users` | Everyone who can sign in: owner, doctors, reception and patients | name, phone, password_hash (staff only), is_owner, is_doctor, is_reception, specialty and registration_no (doctors only), active, last_login_at |
 | `devices` | Signed-in phones, so a lost one can be signed out | user_id, audience (staff or patient side), name, push_token, refresh_token_hash, previous_token_hash, rotated_at, expires_at, last_seen_at, revoked_at |
 | `login_codes` | One-time codes for patient sign in and the owner's second step | phone, purpose, code_hash, ip, created_at, expires_at, attempts, used_at |
-| `doctor_hours` | Weekly hours and booking style: fixed times or tokens | doctor_id, weekday, opens_at, closes_at, booking_mode, slot_minutes, max_tokens |
+| `doctor_hours` | Weekly hours and booking style: fixed times or tokens | doctor_id, weekday, opens_at, closes_at, booking_mode, slot_minutes, max_tokens, active, version |
 | `time_off` | Holidays and blocked time | doctor_id, starts_at, ends_at, reason |
 | `patients` | The medical record of one person, with or without a login | user_id (optional), relation, access_confirmed_by, access_confirmed_at, full_name, phone, birth_year, gender, allergies (text[]), history_template_id, history_answers (jsonb), whatsapp_ok, archived_at |
 | `appointments` | Plans to come, which may be missed or cancelled | patient_id, doctor_id, place_no (optional), visit_date, starts_at, ends_at, doctor_hours_id, token_no (tokens only), reason, walk_in, booked_by, status |
@@ -287,7 +287,7 @@ Primary keys are indexed automatically. These are added because a specific scree
 | `devices` | (user_id) where not revoked | Sign out all of someone's phones |
 | `login_codes` | (phone, created_at desc) | Check the latest code and count codes per number |
 | `login_codes` | (created_at) | Clinic-wide daily cap and cleanup |
-| `doctor_hours` | unique (doctor_id, weekday, opens_at) | Build the free slots |
+| `doctor_hours` | exclusion (doctor_id, weekday, time range) while active | Build the free slots; a doctor cannot have two sessions at once |
 | `time_off` | (doctor_id, starts_at) | Hide blocked slots |
 | `patients` | (phone) | Find a family by number |
 | `patients` | (user_id) where set | The records a login may open |
@@ -421,6 +421,8 @@ Each code costs money, so the server counts them before sending. All numbers are
 
 ### Booking rules
 
+- Reception, doctors and the owner may change any doctor's hours and time off. Every change is logged.
+- Hours no longer worked are kept as inactive rows, because past tokens point to them.
 - Known patients: a free slot is confirmed at once.
 - First-time patients: the slot is held as a request until reception confirms it. Unconfirmed requests expire.
 - Each patient may hold two upcoming visits. The clinic sets how late a visit can be moved or cancelled.
@@ -458,6 +460,7 @@ Each code costs money, so the server counts them before sending. All numbers are
 | `POST /v1/files`, `GET /v1/files/:id` | Upload and view, with a permission check each time |
 | `POST /v1/patient-auth/code`, `/verify` | Patient sign in |
 | `GET /v1/me/...`, `POST /v1/me/appointments` | Patient records and booking |
+| `GET /v1/doctors` | Doctors with their weekly hours and coming time off (staff) |
 | `GET /v1/slots` | Free times or remaining tokens for a doctor |
 | `GET /v1/reports/...` | Owner reports |
 | `POST /v1/webhooks/whatsapp` | Delivery updates, signature checked |

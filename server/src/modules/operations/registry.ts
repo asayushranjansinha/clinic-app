@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import * as patients from '../patients/patients.operations.ts';
+import * as schedule from '../schedule/schedule.operations.ts';
 import * as staff from '../staff/staff.operations.ts';
 import type { Operation } from './operation.ts';
 
@@ -8,6 +9,10 @@ import type { Operation } from './operation.ts';
 export const operations = new Map<string, Operation<any>>([
   ['add_patient', patients.addPatient],
   ['update_patient', patients.updatePatient],
+  ['save_hours', schedule.saveHours],
+  ['remove_hours', schedule.removeHours],
+  ['add_time_off', schedule.addTimeOff],
+  ['remove_time_off', schedule.removeTimeOff],
   ['add_staff', staff.addStaff],
   ['update_staff', staff.updateStaff],
   ['reset_staff_password', staff.resetStaffPassword],

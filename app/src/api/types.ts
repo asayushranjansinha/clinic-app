@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import type { Roles } from '@clinic/shared';
+import type { DoctorHours, Roles, TimeOff } from '@clinic/shared';
 
 export interface Session {
   deviceId: string;
@@ -69,6 +69,15 @@ export interface Patient extends PatientDetails {
   id: string;
   archived: boolean;
   version: number;
+}
+
+export interface Doctor {
+  id: string;
+  name: string;
+  specialty: string;
+  hours: DoctorHours[];
+  /** Now or still to come. */
+  timeOff: TimeOff[];
 }
 
 export interface AuditEntry {

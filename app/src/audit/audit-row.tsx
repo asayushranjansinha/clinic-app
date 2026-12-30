@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import {
+  CalendarCheck,
+  CalendarOff,
+  Clock,
   KeyRound,
   type LucideIcon,
   Pencil,
@@ -20,6 +23,10 @@ const ACTIONS: Record<string, { icon: LucideIcon; describe: (name: string) => st
   'staff.switched_on': { icon: UserRoundCheck, describe: (name) => `Added ${name} back to the team` },
   'staff.password_reset': { icon: KeyRound, describe: (name) => `Reset ${name}'s password` },
   'device.signed_out': { icon: Smartphone, describe: (name) => `Signed ${name} out of a phone` },
+  'hours.changed': { icon: Clock, describe: (name) => `Changed ${name}'s working hours` },
+  'hours.removed': { icon: Clock, describe: (name) => `Removed some of ${name}'s working hours` },
+  'time_off.added': { icon: CalendarOff, describe: (name) => `Added time off for ${name}` },
+  'time_off.removed': { icon: CalendarCheck, describe: (name) => `Removed time off for ${name}` },
   'patient.added': { icon: UserPlus, describe: (name) => `Registered ${name}` },
   'patient.updated': { icon: Pencil, describe: (name) => `Changed ${name}'s details` },
   'patient.archived': { icon: UserRoundX, describe: (name) => `Removed ${name} from the patient list` },

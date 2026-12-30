@@ -17,6 +17,14 @@ const staff = [
   { name: 'Farah Khan', phone: '+919800000004', reception: true },
 ];
 
+// One doctor for each way of working: tokens, fixed times, and longer sessions.
+const hours = [
+  { phone: '+919800000001', weekdays: [1, 2, 3, 4, 5, 6], from: '10:00', to: '13:00', mode: 'token', minutes: 10, tokens: 40 },
+  { phone: '+919800000001', weekdays: [1, 3, 5], from: '18:00', to: '20:30', mode: 'token', minutes: 10, tokens: 25 },
+  { phone: '+919800000002', weekdays: [1, 2, 4, 5], from: '11:00', to: '17:00', mode: 'time', minutes: 30, tokens: null },
+  { phone: '+919800000003', weekdays: [2, 4, 6], from: '08:00', to: '12:00', mode: 'time', minutes: 45, tokens: null },
+];
+
 const pool = createPool(DATABASE_URL);
 const passwordHash = await hashPassword(SEED_PASSWORD);
 await transaction(pool, async (tx) => {
@@ -41,6 +49,17 @@ await transaction(pool, async (tx) => {
         person.registration ?? null,
       ],
     );
+  }
+  // Only for a schedule nobody has touched, so seeding again never brings back removed hours.
+  const { rowCount: scheduled } = await tx.query('SELECT 1 FROM doctor_hours LIMIT 1');
+  for (const { phone, weekdays, from, to, mode, minutes, tokens } of scheduled ? [] : hours) {
+    for (const weekday of weekdays) {
+      await tx.query(
+        `INSERT INTO doctor_hours (id, doctor_id, weekday, opens_at, closes_at, booking_mode, slot_minutes, max_tokens)
+         SELECT $1, id, $3, $4, $5, $6, $7, $8 FROM users WHERE phone = $2`,
+        [uuidv7(), phone, weekday, from, to, mode, minutes, tokens],
+      );
+    }
   }
 });
 await pool.end();

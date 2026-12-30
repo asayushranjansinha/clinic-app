@@ -58,6 +58,11 @@ export default function RootLayout() {
           <Stack.Screen name="patients/[id]/index" />
           <Stack.Screen name="patients/[id]/edit" />
         </Stack.Protected>
+        <Stack.Protected guard={may('schedule.manage')}>
+          <Stack.Screen name="doctors/[id]/index" />
+          <Stack.Screen name="doctors/[id]/hours" />
+          <Stack.Screen name="doctors/[id]/time-off" />
+        </Stack.Protected>
         <Stack.Protected guard={may('staff.manage')}>
           <Stack.Screen name="team/[id]" />
         </Stack.Protected>

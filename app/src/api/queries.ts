@@ -5,7 +5,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useRef } from 'react';
 import { sessionStore } from '@/session/session-store';
 import { request } from './client';
-import type { AuditEntry, Clinic, LegalDocument, Patient, StaffMember } from './types';
+import type { AuditEntry, Clinic, Doctor, LegalDocument, Patient, StaffMember } from './types';
 
 export const useClinic = () => useQuery({ queryKey: ['clinic'], queryFn: () => request<Clinic>('/v1/clinic') });
 
@@ -19,6 +19,13 @@ export const useStaff = () =>
   useQuery({
     queryKey: ['staff'],
     queryFn: async () => (await sessionStore.call<{ staff: StaffMember[] }>('/v1/staff')).staff,
+  });
+
+/** Doctors with their hours. `today` is the clinic's date, which may differ from the phone's. */
+export const useDoctors = () =>
+  useQuery({
+    queryKey: ['doctors'],
+    queryFn: () => sessionStore.call<{ today: string; doctors: Doctor[] }>('/v1/doctors'),
   });
 
 /** Finds patients by name or number. Without any text, the newest ones. */

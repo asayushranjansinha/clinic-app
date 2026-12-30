@@ -66,5 +66,6 @@ const styles = StyleSheet.create({
   },
   focused: { borderColor: colors.primary },
   prefix: { fontSize: 16, marginRight: space.sm },
-  input: { flex: 1, fontFamily: fonts.medium, fontSize: 16, color: colors.ink, paddingVertical: space.md },
+  // As tall as its box, so the page scrolls the whole box clear of the keyboard.
+  input: { flex: 1, alignSelf: 'stretch', fontFamily: fonts.medium, fontSize: 16, color: colors.ink, paddingVertical: space.md },
 });

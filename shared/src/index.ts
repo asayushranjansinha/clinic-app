@@ -4,3 +4,4 @@ export * from './ids.ts';
 export * from './phone.ts';
 export * from './roles.ts';
 export * from './specialties.ts';
+export * from './schedule.ts';

@@ -3,6 +3,7 @@
 import { brand } from '@/brand';
 import { usePermissions, useSession } from '@/session/use-session';
 import { describeRoles } from '@/team/roles';
+import { DoctorsToday } from '@/schedule/doctors-today';
 import { Chip } from '@/ui/chip';
 import { Screen } from '@/ui/screen';
 import { ClinicCard } from './clinic-card';
@@ -22,6 +23,7 @@ export function StaffHome() {
         detail={describeRoles(user)}
         chip={<Chip label="Staff" />}
       />
+      {may('schedule.manage') && <DoctorsToday />}
       {may('staff.manage') && <TeamNumbers />}
       {may('audit.view') && <RecentChanges />}
     </Screen>

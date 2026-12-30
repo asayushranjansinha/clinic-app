@@ -28,7 +28,8 @@
           "image": "./assets/icon-foreground.png",
           "imageWidth": 220
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "scheme": "clinic",
     "experiments": {
