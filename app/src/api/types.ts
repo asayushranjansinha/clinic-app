@@ -7,6 +7,7 @@ import type {
   ChartKind,
   DoctorHours,
   FormField,
+  PaymentMode,
   Reading,
   Roles,
   TimeOff,
@@ -214,4 +215,83 @@ export interface Setup {
   fields: FormField[];
   chartKind: ChartKind;
   services: Service[];
+}
+
+export interface BillLine {
+  title: string;
+  quantity: number;
+  amount: number;
+  serviceId: string | null;
+  treatmentId: string | null;
+}
+
+/** What a patient was charged. Every amount is in paise. */
+export interface Bill {
+  id: string;
+  version: number;
+  number: string;
+  patientId: string;
+  issuedOn: string;
+  lines: BillLine[];
+  discount: number;
+  /** After the discount. */
+  total: number;
+  paid: number;
+  cancelled: boolean;
+  cancelReason: string | null;
+}
+
+/** Money that came in or was given back. */
+export interface Receipt {
+  id: string;
+  kind: 'payment' | 'refund';
+  amount: number;
+  mode: PaymentMode;
+  at: string;
+  byName: string;
+  /** Numbers of the bills it paid. */
+  bills: string[];
+  note: string | null;
+  cancelReason: string | null;
+}
+
+export interface Account {
+  today: string;
+  due: number;
+  /** Paid in, but not used by a bill yet. */
+  advance: number;
+  bills: Bill[];
+  receipts: Receipt[];
+  unbilled: { id: string; title: string; price: number }[];
+}
+
+export interface CashClose {
+  expected: number;
+  counted: number;
+  note: string | null;
+  byName: string;
+  at: string;
+}
+
+export interface CashDay {
+  today: string;
+  date: string;
+  received: number;
+  givenBack: number;
+  closed: CashClose | null;
+  /** Recent earlier days whose cash was not counted, or changed after the count. */
+  uncounted: string[];
+}
+
+export interface Collections {
+  today: string;
+  date: string;
+  received: Record<PaymentMode, number>;
+  givenBack: Record<PaymentMode, number>;
+  billed: number;
+  /** What all patients together owe now. */
+  totalDue: number;
+  byStaff: { name: string; amount: number }[];
+  receipts: (Receipt & { patientId: string; patientName: string })[];
+  closed: CashClose | null;
 }

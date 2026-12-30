@@ -16,3 +16,19 @@ export function parseMoney(text: string): number | null {
   const match = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(plain);
   return match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : null;
 }
+
+export type PaymentMode = 'cash' | 'upi' | 'card';
+export const PAYMENT_MODES: Readonly<Record<PaymentMode, string>> = { cash: 'Cash', upi: 'UPI', card: 'Card' };
+
+/**
+ * The day's cash that should be in the drawer. When more was given back than came in,
+ * the rest came out of the change kept there, so nothing from the day itself is left.
+ */
+export const cashToCount = ({ received, givenBack }: { received: number; givenBack: number }): number =>
+  Math.max(received - givenBack, 0);
+
+/** India's financial year, which starts in April. "2026-12-31" gives "2627". */
+export function financialYear(day: string): string {
+  const year = Number(day.slice(2, 4)) - (Number(day.slice(5, 7)) < 4 ? 1 : 0);
+  return `${String((year + 100) % 100).padStart(2, '0')}${String((year + 1) % 100).padStart(2, '0')}`;
+}

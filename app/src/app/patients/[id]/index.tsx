@@ -8,6 +8,7 @@ import { usePatient } from '@/api/queries';
 import type { Patient } from '@/api/types';
 import { PatientVisits } from '@/appointments/patient-visits';
 import { CareSummary } from '@/clinical/care-summary';
+import { MoneySummary } from '@/money/money-summary';
 import { describePerson } from '@/patients/describe';
 import { PatientRows } from '@/patients/patient-rows';
 import { usePermissions } from '@/session/use-session';
@@ -30,6 +31,7 @@ export default function PatientScreen() {
           <Summary patient={data.patient} />
           {may('clinical.read') && <CareSummary patientId={id} canAdd={!data.patient.archived} />}
           {may('schedule.manage') && <PatientVisits patientId={id} canBook={!data.patient.archived} />}
+          {may('payments.take') && <MoneySummary patientId={id} />}
           {data.sameNumber.length > 0 && (
             <View style={styles.section}>
               <Text variant="heading">Same number</Text>

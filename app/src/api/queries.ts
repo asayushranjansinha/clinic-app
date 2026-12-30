@@ -6,10 +6,13 @@ import { useRef } from 'react';
 import { sessionStore } from '@/session/session-store';
 import { request } from './client';
 import type {
+  Account,
   Appointment,
   AuditEntry,
+  CashDay,
   Clinic,
   ClinicSettings,
+  Collections,
   Doctor,
   LegalDocument,
   OpenSession,
@@ -117,6 +120,27 @@ export const useRecord = (patientId: string) =>
 
 export const useSetup = () =>
   useQuery({ queryKey: ['setup'], queryFn: () => sessionStore.call<Setup>('/v1/setup') });
+
+/** A patient's bills, payments and what is left to pay. */
+export const useAccount = (patientId: string) =>
+  useQuery({
+    queryKey: ['account', patientId],
+    queryFn: () => sessionStore.call<Account>(`/v1/patients/${patientId}/account`),
+  });
+
+/** Cash in the drawer on a date. Without one, on the clinic's today. */
+export const useCashDay = (date: string | null) =>
+  useQuery({
+    queryKey: ['cash', date],
+    queryFn: () => sessionStore.call<CashDay>(date ? `/v1/cash?date=${date}` : '/v1/cash'),
+  });
+
+export const useCollections = (date: string | null) =>
+  useQuery({
+    queryKey: ['collections', date],
+    queryFn: () =>
+      sessionStore.call<Collections>(date ? `/v1/reports/collections?date=${date}` : '/v1/reports/collections'),
+  });
 
 export const useAuditLog = () =>
   useQuery({

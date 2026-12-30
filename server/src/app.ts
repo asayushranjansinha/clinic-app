@@ -9,6 +9,7 @@ import { clinicalRoutes } from './modules/clinical/clinical.routes.ts';
 import { auditRoutes } from './modules/audit/audit.routes.ts';
 import { authRoutes } from './modules/auth/auth.routes.ts';
 import type { CodeSender } from './modules/auth/login-codes.service.ts';
+import { billingRoutes } from './modules/billing/billing.routes.ts';
 import { clinicRoutes } from './modules/clinic/clinic.routes.ts';
 import { legalRoutes } from './modules/legal/legal.routes.ts';
 import { operationsRoutes } from './modules/operations/operations.routes.ts';
@@ -72,6 +73,7 @@ export async function buildApp({ config, pool, sendCode }: AppDeps): Promise<Fas
       await v1.register(scheduleRoutes);
       await v1.register(appointmentsRoutes);
       await v1.register(clinicalRoutes);
+      await v1.register(billingRoutes);
       await v1.register(staffRoutes);
       await v1.register(auditRoutes);
     },

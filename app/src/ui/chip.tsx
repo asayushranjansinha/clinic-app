@@ -6,7 +6,7 @@ import { colors, radius, space } from './theme';
 
 const TONES = {
   highlight: { fill: colors.highlight, ink: colors.onHighlight },
-  neutral: { fill: colors.canvas, ink: colors.muted },
+  neutral: { fill: colors.label, ink: colors.muted },
 } as const;
 
 /** A short status, such as a role or "Left the team". */

@@ -77,6 +77,22 @@ export default function RootLayout() {
         <Stack.Protected guard={may('staff.manage')}>
           <Stack.Screen name="team/[id]" />
         </Stack.Protected>
+        <Stack.Protected guard={may('payments.take')}>
+          <Stack.Screen name="patients/[id]/money/index" />
+          <Stack.Screen name="patients/[id]/money/pay" />
+          <Stack.Screen name="patients/[id]/money/bills/new" />
+          <Stack.Screen name="patients/[id]/money/bills/[billId]" />
+          <Stack.Screen name="patients/[id]/money/receipts/[receiptId]" />
+        </Stack.Protected>
+        <Stack.Protected guard={may('payments.adjust')}>
+          <Stack.Screen name="patients/[id]/money/give-back" />
+        </Stack.Protected>
+        <Stack.Protected guard={may('cash.close')}>
+          <Stack.Screen name="money/cash" />
+        </Stack.Protected>
+        <Stack.Protected guard={may('reports.view')}>
+          <Stack.Screen name="money/day" />
+        </Stack.Protected>
         <Stack.Protected guard={may('settings.manage')}>
           <Stack.Screen name="clinic/index" />
           <Stack.Screen name="clinic/details" />

@@ -6,6 +6,8 @@ export const colors = {
   ...brand.colors,
   /** The warm stone page. */
   canvas: '#E3E2DA',
+  /** Quiet labels. It shows on the page and on cards alike. */
+  label: '#D5D3C8',
   /** Cards on the page. */
   surface: '#F2F1EA',
   /** Fields, tiles and pills on a card. */

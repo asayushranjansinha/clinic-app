@@ -7,16 +7,13 @@ import { operation } from '../operations/operation.ts';
 import * as clinic from './clinic.repository.ts';
 import { type ClinicSettings, setSpecialtiesInput, updateClinicInput } from './clinic.schemas.ts';
 
-/** The clinic is a single row without an id of its own, so its log entries share this one. */
-const CLINIC_ID = '00000000-0000-0000-0000-000000000000';
-
 export const updateClinic = operation({
   permission: 'settings.manage',
   input: updateClinicInput,
   async run({ tx, audit }, { version, details }) {
     const before = await requireUnchanged(tx, version);
     const after = await clinic.updateDetails(tx, details);
-    await audit({ action: 'clinic.updated', entity: 'clinic', entityId: CLINIC_ID, before, after });
+    await audit({ action: 'clinic.updated', entity: 'clinic', entityId: clinic.CLINIC_ID, before, after });
     return {};
   },
 });
@@ -36,7 +33,7 @@ export const setSpecialties = operation({
       await installSetup(tx, SETUPS[key]!);
     }
     const after = await clinic.updateSpecialties(tx, specialties);
-    await audit({ action: 'clinic.specialties_changed', entity: 'clinic', entityId: CLINIC_ID, before, after });
+    await audit({ action: 'clinic.specialties_changed', entity: 'clinic', entityId: clinic.CLINIC_ID, before, after });
     return {};
   },
 });

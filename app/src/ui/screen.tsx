@@ -34,7 +34,12 @@ export function Screen({ title, softTitle, header, back = false, refreshControl,
   const insets = useSafeAreaInsets();
   const paddingBottom = insets.bottom + (back ? space.xl : TAB_BAR_SPACE + space.lg);
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.page}>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      // A little air between the field being typed in and the keyboard.
+      keyboardVerticalOffset={space.lg}
+      style={styles.page}
+    >
       <ScrollView
         refreshControl={refreshControl}
         keyboardShouldPersistTaps="handled"

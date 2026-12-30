@@ -47,9 +47,9 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | R4 | Book, move and cancel for a patient | Built |
 | R5 | Confirm requests from first-time patients | Planned |
 | R6 | Confirm who may see a patient's records | Planned |
-| R7 | Take full, part and advance payments | Planned |
+| R7 | Take full, part and advance payments | Built |
 | R8 | Bills as PDF | Planned |
-| R9 | Close the cash drawer | Planned |
+| R9 | Close the cash drawer | Built |
 | R10 | Tell waiting patients the doctor is running late | Planned |
 | R11 | Import the old patient list from Excel | Planned |
 | R12 | Merge two records of the same patient | **Suggested** |
@@ -82,8 +82,8 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 |---|---|---|
 | O1 | Recovery list: unfinished treatment, dues, missed visits, check-ups due | Planned |
 | O2 | Send reminders and see money recovered | Planned |
-| O3 | Daily collection by cash, UPI and card | Planned |
-| O4 | Discounts, refunds and cancelled payments | Planned |
+| O3 | Daily collection by cash, UPI and card | Built |
+| O4 | Discounts, refunds and cancelled payments | Built |
 | O5 | Add and remove staff, set roles, sign out a lost phone | Built |
 | O6 | Price list, clinic details and logo | Planned (prices and details work; the logo comes with file uploads) |
 | O7 | Log of who changed what | Built |
@@ -249,7 +249,7 @@ erDiagram
 | `prescription_templates` | The doctor's own saved sets | doctor_id, name, items (jsonb) |
 | `files` | Photos, scans, test reports, old records, PDFs | patient_id, visit_id, kind, storage_key, mime, bytes, sha256, uploaded_by, shared_at |
 | `invoices` | What the patient was charged | number, patient_id, lines (jsonb, each with its treatment), discount, total, issued_on, status, void_reason |
-| `payments` | Money that moved, including refunds and advances | patient_id, invoice_id, receipt_id, kind, amount, mode, received_at, received_by, refund_of, voided_at, voided_by, void_reason |
+| `payments` | Money that moved, including refunds and advances | patient_id, invoice_id, receipt_id, kind, amount, mode, received_at, received_by, refund_of, note, voided_at, voided_by, void_reason |
 | `cash_closes` | The daily drawer count | day, expected, counted, closed_by, note |
 | `follow_ups` | Calls made, snoozes, "not returning" | patient_id, treatment_id, action, note, snooze_until, user_id, at |
 | `messages` | WhatsApp messages and their delivery | patient_id, kind, body, file_id, status, provider_id, error, attempts, sent_by |
@@ -274,6 +274,10 @@ Notes:
 - A single visit is charged straight from `services`, with no treatment.
 - A payment covering several invoices is one row per invoice, sharing a `receipt_id`. No `invoice_id` means an advance.
 - Balance = open invoice totals - payments + refunds, ignoring voided rows.
+- A patient never owes money and has an unused advance at the same time. After every change to a bill or a payment, the server settles the account: money above a bill's total, or on a cancelled bill, becomes an advance, and advances pay the open bills, the oldest first unless a bill was chosen. A receipt keeps its full amount however it is divided.
+- Only an advance can be given back. To return money for a paid bill, the owner first cancels or discounts it. A refund names the payment row it came from and has a reason.
+- Bill prices always come from the price list or the agreed treatment on the server. The phone sends the total it showed, and a mismatch is refused, so nobody saves a price they did not see.
+- Cash to count = the day's cash payments - cash given back, never below zero. A difference needs a note. A day whose cash changes after its count asks for another one; the earlier count stays in `audit_log`.
 - Treatment title and price are copied from the price list, so later price changes do not alter history.
 - The recovery list is a query, not a table, so it cannot go stale.
 - The app's database user can add to `audit_log` but not change or remove rows.
@@ -319,6 +323,8 @@ Primary keys are indexed automatically. These are added because a specific scree
 | `payments` | (invoice_id) | What is paid on a bill |
 | `payments` | (patient_id) | Payment history and advances |
 | `payments` | (received_at) | Today's collection |
+| `payments` | (receipt_id) | Everything one payment covered |
+| `payments` | (refund_of) where a refund | What was already given back |
 | `follow_ups` | (patient_id, at desc) | Last contact |
 | `messages` | (patient_id, created_at desc) | Message history |
 | `messages` | (created_at) where queued | The next message to send |
@@ -474,6 +480,9 @@ Each code costs money, so the server counts them before sending. All numbers are
 | `GET /v1/patients/:id/record` | Visit notes, readings, treatments and chart (doctors only) |
 | `GET /v1/setup` | The form, services and chart of the signed-in doctor's specialty |
 | `GET /v1/services`, `GET /v1/clinic/settings` | The price list (staff) and the clinic's settings (owner) |
+| `GET /v1/patients/:id/account` | A patient's balance, bills, payments and agreed treatments without a bill |
+| `GET /v1/cash?date=` | A day's cash and its count (reception, owner) |
+| `GET /v1/reports/collections?date=` | What a day brought in, by way of paying and by person (owner) |
 | `GET /v1/reports/...` | Owner reports |
 | `POST /v1/webhooks/whatsapp` | Delivery updates, signature checked |
 | `GET /health` | Monitoring |

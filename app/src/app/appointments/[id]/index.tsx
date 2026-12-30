@@ -5,6 +5,7 @@ import { useAppointment } from '@/api/queries';
 import { AppointmentSteps } from '@/appointments/appointment-steps';
 import { AppointmentSummary } from '@/appointments/appointment-summary';
 import { NotesButton } from '@/clinical/notes-button';
+import { MoneySummary } from '@/money/money-summary';
 import { usePermissions } from '@/session/use-session';
 import { Pending } from '@/ui/feedback';
 import { Screen } from '@/ui/screen';
@@ -20,6 +21,7 @@ export default function AppointmentScreen() {
           <AppointmentSummary appointment={data.appointment} today={data.today} />
           {may('clinical.write') && <NotesButton appointment={data.appointment} today={data.today} />}
           <AppointmentSteps appointment={data.appointment} today={data.today} />
+          {may('payments.take') && <MoneySummary patientId={data.appointment.patient.id} />}
         </>
       ) : (
         <Pending error={error} onRetry={() => void refetch()} />

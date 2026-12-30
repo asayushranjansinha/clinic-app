@@ -8,6 +8,7 @@ import { Chip } from '@/ui/chip';
 import { Screen } from '@/ui/screen';
 import { ClinicCard } from './clinic-card';
 import { Greeting } from './greeting';
+import { MoneyLinks } from './money-links';
 import { RecentChanges } from './recent-changes';
 import { TeamNumbers } from './team-numbers';
 import { TodayNumbers } from './today-numbers';
@@ -30,6 +31,7 @@ export function StaffHome() {
           <DoctorsToday />
         </>
       )}
+      <MoneyLinks />
       {may('staff.manage') && <TeamNumbers />}
       {may('audit.view') && <RecentChanges />}
     </Screen>
