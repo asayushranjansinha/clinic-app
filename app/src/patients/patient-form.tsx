@@ -5,9 +5,8 @@ import type { ReactNode } from 'react';
 import type { Gender, Patient, PatientDetails } from '@/api/types';
 import { Choice } from '@/ui/choice';
 import { Field } from '@/ui/field';
-import { ageFrom, birthYearFrom, GENDERS } from './describe';
-
-const OLDEST = 120;
+import { AgeAndGender, birthYearOf } from './age-and-gender';
+import { ageFrom } from './describe';
 
 /** What is typed in the form, before it becomes a patient's details. */
 export interface PatientDraft {
@@ -43,13 +42,12 @@ export function draftOf(patient: Patient): PatientDraft {
 export function detailsOf(draft: PatientDraft): PatientDetails | null {
   const fullName = draft.fullName.trim();
   const phone = draft.phone.trim() ? normalisePhone(draft.phone) : null;
-  const age = draft.age.trim() ? Number(draft.age) : null;
-  if (!fullName || (draft.phone.trim() && !phone)) return null;
-  if (age !== null && !(Number.isInteger(age) && age >= 0 && age <= OLDEST)) return null;
+  const birthYear = birthYearOf(draft.age);
+  if (!fullName || (draft.phone.trim() && !phone) || birthYear === undefined) return null;
   return {
     fullName,
     phone,
-    birthYear: age === null ? null : birthYearFrom(age),
+    birthYear,
     gender: draft.gender,
     allergies: [...new Set(draft.allergies.split(',').map((word) => word.trim()).filter(Boolean))],
     // Consent belongs to a number, so without one there is nothing to agree to.
@@ -90,20 +88,7 @@ export function PatientForm({ draft, onChange, belowPhone }: PatientFormProps) {
         onChangeText={(phone) => set({ phone })}
       />
       {belowPhone}
-      <Field
-        label="Age in years"
-        hint="0 for a baby under one."
-        keyboardType="number-pad"
-        maxLength={3}
-        value={draft.age}
-        onChangeText={(age) => set({ age })}
-      />
-      <Choice
-        label="Gender"
-        options={GENDERS}
-        selected={draft.gender ? [draft.gender] : []}
-        onToggle={(gender) => set({ gender: draft.gender === gender ? null : gender })}
-      />
+      <AgeAndGender age={draft.age} gender={draft.gender} onChange={set} />
       <Field
         label="Allergies"
         hint="Separate them with commas."

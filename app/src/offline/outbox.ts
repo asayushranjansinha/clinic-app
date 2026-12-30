@@ -139,7 +139,9 @@ class Outbox {
   /** Shows the changes of whoever is signed in now. */
   #follow(): void {
     const state = sessionStore.getState();
-    const userId = state.status === 'signedIn' ? state.session.user.id : null;
+    // On the patient side a doctor is only a patient, so what they did as staff waits until they are staff again.
+    const isStaff = state.status === 'signedIn' && state.session.audience === 'staff';
+    const userId = isStaff ? state.session.user.id : null;
     if (userId === this.#userId) return;
     this.#userId = userId;
     this.#refusals.clear();

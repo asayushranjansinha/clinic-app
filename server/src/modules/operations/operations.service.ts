@@ -7,22 +7,33 @@ import { insertEntry } from '../audit/audit.repository.ts';
 import type { Session } from '../sessions/sessions.schemas.ts';
 import { findOperation, insertOperation, momentAgo } from './operations.repository.ts';
 import type { OperationRequest } from './operations.schemas.ts';
+import type { Change } from './operation.ts';
 import { operations } from './registry.ts';
 
 /** A change cannot claim to be older than this, whatever the phone says. */
 const MAX_WAIT_SECONDS = 30 * 24 * 60 * 60;
 
-/**
- * Runs one change exactly once. A retry with the same id returns the first result,
- * so a phone on a bad network can safely send again until it hears back.
- */
-export async function execute(pool: Pool, session: Session, { id, type, ...request }: OperationRequest): Promise<unknown> {
-  const operation = operations.get(type);
+/** Runs a change by staff. */
+export async function execute(pool: Pool, session: Session, request: OperationRequest): Promise<unknown> {
+  const operation = operations.get(request.type);
   if (!operation) throw new AppError('invalid_input', 'Unknown operation.');
   if (session.audience !== 'staff' || !can(session.user, operation.permission)) {
     throw new AppError('not_allowed', 'Your role does not allow this. Please ask the owner.');
   }
-  const input = operation.input.parse(request.input);
+  return runOnce(pool, session, request, operation);
+}
+
+/**
+ * Runs one change exactly once. A retry with the same id returns the first result,
+ * so a phone on a bad network can safely send again until it hears back.
+ */
+export async function runOnce(
+  pool: Pool,
+  session: Session,
+  { id, type, ...request }: OperationRequest,
+  change: Change<any>,
+): Promise<unknown> {
+  const input = change.input.parse(request.input);
   const actor = { userId: session.user.id, deviceId: session.deviceId };
 
   return transaction(pool, async (tx) => {
@@ -38,7 +49,7 @@ export async function execute(pool: Pool, session: Session, { id, type, ...reque
       return earlier.result;
     }
     const at = await momentAgo(tx, Math.min(request.waitedSeconds, MAX_WAIT_SECONDS));
-    const result = await operation.run({ tx, session, at, audit: (entry) => insertEntry(tx, actor, entry) }, input);
+    const result = await change.run({ tx, session, at, audit: (entry) => insertEntry(tx, actor, entry) }, input);
     await insertOperation(tx, { id, ...actor, type, result });
     return result;
   });

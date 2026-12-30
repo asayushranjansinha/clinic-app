@@ -113,19 +113,19 @@ interface NewAppointment {
   place: Place;
   reason: string | null;
   urgent: boolean;
-  walkIn: boolean;
+  /** Someone who walks in is already here. A patient the clinic does not know yet only asks. */
+  status: 'requested' | 'booked' | 'arrived';
   bookedBy: string;
   at: Date;
 }
 
-/** A walk-in is already here, so they start as arrived. */
 export async function insertAppointment(tx: Queryable, visit: NewAppointment): Promise<Appointment> {
   const { place } = visit;
   await tx.query(
     `INSERT INTO appointments (id, patient_id, doctor_id, visit_date, starts_at, ends_at, doctor_hours_id, token_no,
                                reason, urgent, walk_in, booked_by, status, arrived_at)
      VALUES ($1, $2, $3, $4, ($4::date + $5::time) AT TIME ZONE ${ZONE}, ($4::date + $6::time) AT TIME ZONE ${ZONE},
-             $7, $8, $9, $10, $11, $12, CASE WHEN $11 THEN 'arrived' ELSE 'booked' END, CASE WHEN $11 THEN $13::timestamptz END)`,
+             $7, $8, $9, $10, $11 = 'arrived', $12, $11, CASE WHEN $11 = 'arrived' THEN $13::timestamptz END)`,
     [
       visit.id,
       visit.patientId,
@@ -137,7 +137,7 @@ export async function insertAppointment(tx: Queryable, visit: NewAppointment): P
       place.tokenNo,
       visit.reason,
       visit.urgent,
-      visit.walkIn,
+      visit.status,
       visit.bookedBy,
       visit.at,
     ],

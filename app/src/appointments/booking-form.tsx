@@ -4,7 +4,7 @@ import { uuidv7 } from '@clinic/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { isConflict } from '@/api/client';
-import { useOperation } from '@/api/queries';
+import { useOpenSessions, useOperation } from '@/api/queries';
 import type { Doctor, Patient, Slot } from '@/api/types';
 import { describePerson } from '@/patients/describe';
 import { useSession } from '@/session/use-session';
@@ -45,6 +45,7 @@ export function BookingForm({ patient, doctors, today, start, onChangePatient }:
   const [urgent, setUrgent] = useState(false);
   const [reason, setReason] = useState('');
   const book = useOperation('book_appointment');
+  const slots = useOpenSessions(arrival === 'later' ? doctorId : null, date);
 
   const when = arrival === 'now' ? ({ kind: 'now' } as const) : slot;
   const submit = () =>
@@ -85,7 +86,7 @@ export function BookingForm({ patient, doctors, today, start, onChangePatient }:
       />
       {arrival === 'later' && doctorId && (
         <SlotPicker
-          doctorId={doctorId}
+          slots={slots}
           date={date}
           today={today}
           value={slot}

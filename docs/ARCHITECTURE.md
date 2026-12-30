@@ -18,9 +18,9 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | # | Feature | Status |
 |---|---|---|
 | P1 | Sign in with a phone number and one-time code | Built |
-| P2 | Add and switch between family members | Planned |
-| P3 | Choose a specialty and doctor, then book a free time or take a token | Planned |
-| P4 | Move or cancel a visit | Planned |
+| P2 | Add and switch between family members | Built |
+| P3 | Choose a specialty and doctor, then book a free time or take a token | Built |
+| P4 | Move or cancel a visit | Built |
 | P5 | See "running late" and place in today's list | Planned |
 | P6 | See treatment plan and progress, on a chart where the specialty uses one | Planned |
 | P7 | Open prescriptions, shared scans, photos and visit summary | Planned |
@@ -35,7 +35,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | P16 | Delete their own login, which Apple requires when an app lets people create accounts | Planned |
 | P17 | Message the clinic | Later |
 | P18 | Rate a visit or leave a Google review | Later |
-| P19 | See the live token number and expected wait | Planned |
+| P19 | See the live token number and expected wait | Built |
 
 ### Reception
 
@@ -45,8 +45,8 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | R2 | Register a patient, including shared family numbers | Built |
 | R3 | Walk-ins | Built |
 | R4 | Book, move and cancel for a patient | Built |
-| R5 | Confirm requests from first-time patients | Planned |
-| R6 | Confirm who may see a patient's records | Planned |
+| R5 | Confirm requests from first-time patients | Built |
+| R6 | Confirm who may see a patient's records | Built |
 | R7 | Take full, part and advance payments | Built |
 | R8 | Bills as PDF | Built |
 | R9 | Close the cash drawer | Built |
@@ -419,6 +419,8 @@ The server enforces this table. A phone is never sent data its user may not see,
 1. The patient enters their phone number and a six-digit code. It lasts 5 minutes and allows 5 tries.
 2. They can book straight away.
 3. Medical records open after reception confirms, once, that this login belongs to that patient. A shared or reassigned number therefore never exposes someone's records by itself.
+4. If the clinic already has a record of the same person, reception joins the two. Visits, files and missing details move to the clinic's record, and nothing the clinic wrote is replaced. Records are suggested when the number matches or the full name is close, and staff always decide.
+5. In version 1 a record opens in one login only. Reception can close access or sign the patient out of every phone.
 
 ### Limits on login codes
 
@@ -450,8 +452,10 @@ Each code costs money, so the server counts them before sending. All numbers are
 - A patient has at most one open visit per doctor per day, and cannot be removed while still expected.
 - Hours no longer worked are kept as inactive rows, because past tokens point to them.
 - Known patients: a free slot is confirmed at once.
-- First-time patients: the slot is held as a request until reception confirms it. Unconfirmed requests expire.
-- Each patient may hold two upcoming visits. The clinic sets how late a visit can be moved or cancelled.
+- First-time patients: the slot is held as a request until reception confirms it. A request nobody answers within 48 hours is cancelled and its time is free again. Moving a visit asks again, until the person is confirmed.
+- One login looks after up to eight people. Each may hold two upcoming visits, and a login may have two unanswered requests. Visits can be booked up to 60 days ahead.
+- The clinic sets how late a patient may move or cancel in the app: any time, or 1 to 24 hours before. After that they call.
+- Patients change their own details until the clinic confirms them. After that only the WhatsApp choice is theirs, because the clinic checked the rest.
 - Doctors who use tokens have a daily limit, and the number is given out by the server so it cannot repeat.
 - The same database rule that stops staff double-booking applies here.
 
@@ -486,7 +490,9 @@ Each code costs money, so the server counts them before sending. All numbers are
 | `POST /v1/patients/:id/files`, `GET /v1/files/:id` | Add and open a file of a patient, with a permission check each time (doctors) |
 | `POST /v1/clinic/logo`, `GET /v1/clinic/logo` | Set the logo (owner) and show it (public) |
 | `POST /v1/patient-auth/code`, `/verify` | Patient sign in |
-| `GET /v1/me/...`, `POST /v1/me/appointments` | Patient records and booking |
+| `POST /v1/me/operations` | Send one change by a patient, from their own list of allowed changes |
+| `GET /v1/me/people`, `/doctors`, `/slots`, `/visits`, `/visits/:id/queue` | A patient's family, the doctors, free times, their visits and their place in today's queue |
+| `GET /v1/requests`, `GET /v1/patients/:id/access` | What came from the app and waits for an answer, and who may see a record (staff) |
 | `GET /v1/doctors` | Doctors with their weekly hours and coming time off (staff) |
 | `GET /v1/slots` | Free times or remaining tokens for a doctor on a day |
 | `GET /v1/appointments`, `/:id`, `GET /v1/patients/:id/appointments` | A day's visits, one visit, and a patient's visits (staff) |

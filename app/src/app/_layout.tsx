@@ -15,7 +15,7 @@ import { forgetTemporaryFiles } from '@/files/temporary';
 import { Sync } from '@/offline/sync';
 import { AppLock } from '@/session/app-lock';
 import { sessionStore } from '@/session/session-store';
-import { usePermissions, useSessionState } from '@/session/use-session';
+import { useIsPatient, usePermissions, useSessionState } from '@/session/use-session';
 import { colors } from '@/ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -28,6 +28,7 @@ export default function RootLayout() {
   });
   const state = useSessionState();
   const may = usePermissions();
+  const isPatient = useIsPatient();
   const ready = (fontsReady || fontError !== null) && state.status !== 'loading';
 
   useEffect(() => void sessionStore.restore(), []);
@@ -54,7 +55,17 @@ export default function RootLayout() {
           <Stack.Protected guard={state.status === 'signedOut'}>
             <Stack.Screen name="staff-sign-in" />
           </Stack.Protected>
+          <Stack.Protected guard={isPatient}>
+            <Stack.Screen name="my/book" />
+            <Stack.Screen name="my/visits/[id]/index" />
+            <Stack.Screen name="my/visits/[id]/move" />
+            <Stack.Screen name="my/people/new" />
+            <Stack.Screen name="my/people/[id]/index" />
+            <Stack.Screen name="my/people/[id]/edit" />
+          </Stack.Protected>
           <Stack.Protected guard={may('patients.manage')}>
+            <Stack.Screen name="requests" />
+            <Stack.Screen name="patients/[id]/access" />
             <Stack.Screen name="patients/new" />
             <Stack.Screen name="patients/[id]/index" />
             <Stack.Screen name="patients/[id]/edit" />

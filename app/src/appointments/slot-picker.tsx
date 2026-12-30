@@ -3,7 +3,6 @@
 import { addDays, formatTime } from '@clinic/shared';
 import { StyleSheet, View } from 'react-native';
 import { isOffline } from '@/api/client';
-import { useOpenSessions } from '@/api/queries';
 import type { OpenSession, Slot } from '@/api/types';
 import { Button } from '@/ui/button';
 import { Choice } from '@/ui/choice';
@@ -13,9 +12,12 @@ import { Text } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
 
 interface SlotPickerProps {
-  doctorId: string;
+  /** What the server said about this doctor and day. */
+  slots: { data: OpenSession[] | undefined; error: unknown; refetch: () => Promise<unknown> };
   date: string;
   today: string;
+  /** The last day that can be picked, if there is one. */
+  latest?: string;
   value: Slot | null;
   /** Emergencies may take a token after the last one. */
   urgent?: boolean;
@@ -24,12 +26,12 @@ interface SlotPickerProps {
 }
 
 /** Picks a day, then one of the times or tokens still free on it. */
-export function SlotPicker({ doctorId, date, today, value, urgent = false, onDate, onChange }: SlotPickerProps) {
-  const { data: sessions, error, refetch } = useOpenSessions(doctorId, date);
+export function SlotPicker({ slots, date, today, latest, value, urgent = false, onDate, onChange }: SlotPickerProps) {
+  const { data: sessions, error, refetch } = slots;
   const open = sessions?.filter((s) => s.times.length > 0 || s.tokensLeft > 0 || (urgent && s.bookingMode === 'token'));
   return (
     <>
-      <DayField label="Day" value={date} earliest={today} onChange={onDate} />
+      <DayField label="Day" value={date} earliest={today} {...(latest && { latest })} onChange={onDate} />
       {!open && isOffline(error) && <NotSaved what="The free times of this day are" />}
       {!open && !isOffline(error) && <Pending error={error} onRetry={() => void refetch()} />}
       {open?.map((session) => (
@@ -40,7 +42,9 @@ export function SlotPicker({ doctorId, date, today, value, urgent = false, onDat
           <Text color={colors.muted}>
             {sessions?.length ? 'Everything is taken on this day.' : 'The doctor is not seeing patients on this day.'}
           </Text>
-          <Button label="Try the next day" kind="soft" onPress={() => onDate(addDays(date, 1))} />
+          {(!latest || date < latest) && (
+            <Button label="Try the next day" kind="soft" onPress={() => onDate(addDays(date, 1))} />
+          )}
         </View>
       )}
     </>

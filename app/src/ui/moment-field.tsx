@@ -14,7 +14,7 @@ interface MomentFieldProps {
 }
 
 /** Chooses a day with the phone's own calendar. */
-export function DayField({ label, value, onChange, earliest }: MomentFieldProps & { earliest?: string }) {
+export function DayField({ label, value, onChange, earliest, latest }: MomentFieldProps & { earliest?: string; latest?: string }) {
   return (
     <Box label={label}>
       <DateTimePicker
@@ -26,6 +26,7 @@ export function DayField({ label, value, onChange, earliest }: MomentFieldProps 
         locale="en-IN"
         value={dayToDate(value)}
         {...(earliest && { minimumDate: dayToDate(earliest) })}
+        {...(latest && { maximumDate: dayToDate(latest) })}
         onValueChange={(_, date) => onChange(dateToDay(date))}
       />
     </Box>

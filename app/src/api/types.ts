@@ -13,6 +13,7 @@ import type {
   PaymentMode,
   Prescription,
   Reading,
+  Relation,
   Roles,
   TimeOff,
   TreatmentStatus,
@@ -55,6 +56,8 @@ export interface Clinic {
 export interface ClinicSettings extends Clinic {
   /** Where patients pay by UPI, such as "clinic@bank". */
   upiId: string | null;
+  /** Hours before a visit until which patients can change it in the app. */
+  changeNoticeHours: number;
   version: number;
 }
 
@@ -341,4 +344,28 @@ export interface Collections {
   byStaff: { name: string; amount: number }[];
   receipts: (Receipt & { patientId: string; patientName: string })[];
   closed: CashClose | null;
+}
+
+/** Who can open a patient's record in the app. */
+export interface AccessPage {
+  access: {
+    phone: string;
+    relation: Relation;
+    confirmed: { on: string; byName: string } | null;
+  } | null;
+  /** The clinic's own records that may be of the same patient. */
+  sameAs: Patient[];
+}
+
+/** What people asked for in the app and nobody has answered yet. */
+export interface Requests {
+  people: { patient: Pick<Patient, 'id' | 'fullName' | 'birthYear'>; phone: string; relation: Relation }[];
+  visits: {
+    id: string;
+    date: string;
+    startsAt: string;
+    tokenNo: number | null;
+    patientName: string;
+    doctorName: string;
+  }[];
 }

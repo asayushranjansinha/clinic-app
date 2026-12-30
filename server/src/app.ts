@@ -5,6 +5,7 @@ import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod
 import { FileStorage } from './common/file-storage.ts';
 import type { Config } from './config.ts';
 import type { Pool } from './db/pool.ts';
+import { accessRoutes } from './modules/access/access.routes.ts';
 import { appointmentsRoutes } from './modules/appointments/appointments.routes.ts';
 import { clinicalRoutes } from './modules/clinical/clinical.routes.ts';
 import { auditRoutes } from './modules/audit/audit.routes.ts';
@@ -14,6 +15,7 @@ import { billingRoutes } from './modules/billing/billing.routes.ts';
 import { clinicRoutes } from './modules/clinic/clinic.routes.ts';
 import { filesRoutes } from './modules/files/files.routes.ts';
 import { legalRoutes } from './modules/legal/legal.routes.ts';
+import { meRoutes } from './modules/me/me.routes.ts';
 import { operationsRoutes } from './modules/operations/operations.routes.ts';
 import { patientsRoutes } from './modules/patients/patients.routes.ts';
 import { scheduleRoutes } from './modules/schedule/schedule.routes.ts';
@@ -74,6 +76,7 @@ export async function buildApp({ config, pool, sendCode }: AppDeps): Promise<Fas
       await v1.register(legalRoutes);
       await v1.register(operationsRoutes);
       await v1.register(patientsRoutes);
+      await v1.register(accessRoutes);
       await v1.register(scheduleRoutes);
       await v1.register(appointmentsRoutes);
       await v1.register(clinicalRoutes);
@@ -81,6 +84,7 @@ export async function buildApp({ config, pool, sendCode }: AppDeps): Promise<Fas
       await v1.register(filesRoutes);
       await v1.register(staffRoutes);
       await v1.register(auditRoutes);
+      await v1.register(meRoutes);
     },
     { prefix: '/v1' },
   );

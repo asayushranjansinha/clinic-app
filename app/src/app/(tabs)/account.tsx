@@ -9,6 +9,7 @@ import { Alert, StyleSheet } from 'react-native';
 import { useLegalDocuments } from '@/api/queries';
 import { brand } from '@/brand';
 import { LegalRows } from '@/legal/legal-rows';
+import { MyProfileHead } from '@/my/my-profile-head';
 import { useUnsent } from '@/offline/use-offline';
 import { sessionStore } from '@/session/session-store';
 import { usePermissions, useSession } from '@/session/use-session';
@@ -42,7 +43,7 @@ export default function Account() {
   const isStaff = audience === 'staff';
   return (
     <Screen title="Profile">
-      <ProfileHead name={user.name} status={isStaff ? 'Staff' : 'Patient'} />
+      {isStaff ? <ProfileHead name={user.name} status="Staff" /> : <MyProfileHead fallback={user.name} />}
       <List>
         <Row icon={Phone} title="Mobile number" detail={formatPhone(user.phone)} />
         {isStaff && <Row icon={Stethoscope} title="Role" detail={describeRoles(user)} />}

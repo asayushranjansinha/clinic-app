@@ -53,10 +53,11 @@ test('a service is added once per name, and its price can change', async () => {
 
 test('the clinic saves its details, but not over someone else’s change', async () => {
   const { version } = await settings();
-  const change = { version, details: { name: 'New name', phone: '9800000009', address: '', upiId: 'clinic@upi' } };
+  const change = { version, details: { name: 'New name', phone: '9800000009', address: '', upiId: 'clinic@upi', changeNoticeHours: 4 } };
   assert.equal((await run('update_clinic', change)).status, 200);
   assert.equal((await run('update_clinic', change)).status, 409);
   assert.equal((await settings()).upiId, 'clinic@upi');
+  assert.equal((await settings()).changeNoticeHours, 4);
   const publicly = (await clinic.call('GET', '/v1/clinic')).body;
   assert.equal(publicly.name, 'New name');
   assert.equal(publicly.upiId, undefined);

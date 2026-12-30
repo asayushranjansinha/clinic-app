@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { uuidv7 } from '@clinic/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { type OfflineInputs, worksOffline } from '@/offline/changes';
@@ -23,13 +22,16 @@ import {
 } from '@/offline/reads';
 import { sessionStore } from '@/session/session-store';
 import { request } from './client';
+import { useSendOnce } from './use-send-once';
 import type {
+  AccessPage,
   AuditEntry,
   CashDay,
   ClinicSettings,
   Collections,
   LegalDocument,
   PricedService,
+  Requests,
   Setup,
   StaffMember,
 } from './types';
@@ -76,6 +78,7 @@ export const useDoctors = () =>
 
 /** Other phones change the day too, so the open page asks again this often. */
 const DAY_REFRESH_MS = 15_000;
+const REQUESTS_REFRESH_MS = 60_000;
 
 /** Everyone expected or seen on a date. Without one, on the clinic's today. */
 export const useDay = (date: string | null) =>
@@ -98,10 +101,12 @@ export const usePatientVisits = (patientId: string) =>
     queryFn: () => readPatientVisits(patientId),
   });
 
-export const useOpenSessions = (doctorId: string, date: string) =>
+/** What can be booked with a doctor on a date. Asks nothing until there is a doctor. */
+export const useOpenSessions = (doctorId: string | null, date: string) =>
   useQuery({
     queryKey: ['slots', doctorId, date],
-    queryFn: () => readSlots(doctorId, date),
+    queryFn: () => readSlots(doctorId!, date),
+    enabled: doctorId !== null,
   });
 
 /** Finds patients by name or number. Without any text, the newest ones. */
@@ -124,6 +129,21 @@ export const useRecord = (patientId: string) =>
   useQuery({
     queryKey: ['record', patientId],
     queryFn: () => readRecord(patientId),
+  });
+
+/** Who can open a patient's record in the app, and which records may be the same patient. */
+export const useAccess = (patientId: string) =>
+  useQuery({
+    queryKey: ['access', patientId],
+    queryFn: () => sessionStore.call<AccessPage>(`/v1/patients/${patientId}/access`),
+  });
+
+/** What people asked for in the app and nobody has answered yet. */
+export const useRequests = () =>
+  useQuery({
+    queryKey: ['requests'],
+    queryFn: () => sessionStore.call<Requests>('/v1/requests'),
+    refetchInterval: REQUESTS_REFRESH_MS,
   });
 
 export const useLatestPrescription = (patientId: string) =>
@@ -164,12 +184,11 @@ export const useAuditLog = () =>
 
 /**
  * Sends one kind of change. Those that work offline are kept on the phone until the
- * server has them. For the rest, the request id is kept until the server answers, so
- * tapping Save again after a timeout cannot save twice.
+ * server has them. The rest need the server's answer.
  */
 export function useOperation<Input extends object, Result = unknown>(type: string) {
   const client = useQueryClient();
-  const pending = useRef<{ id: string; input: string } | null>(null);
+  const send = useSendOnce('/v1/operations');
   const isMounted = useRef(true);
   useEffect(() => {
     isMounted.current = true;
@@ -180,12 +199,7 @@ export function useOperation<Input extends object, Result = unknown>(type: strin
 
   const sendNow = async (input: Input): Promise<Result> => {
     await outbox.sendFirst();
-    const fingerprint = JSON.stringify(input);
-    if (pending.current?.input !== fingerprint) pending.current = { id: uuidv7(), input: fingerprint };
-    const body = { id: pending.current.id, type, input };
-    const reply = await sessionStore.call<{ result: Result }>('/v1/operations', { method: 'POST', body });
-    pending.current = null;
-    return reply.result;
+    return send<Result>(type, input);
   };
 
   return useMutation({

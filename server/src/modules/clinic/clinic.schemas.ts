@@ -14,7 +14,12 @@ export const clinicSchema = z.object({
 });
 
 /** What the owner can change, with the version to send back. */
-export const clinicSettingsSchema = clinicSchema.extend({ upiId: z.string().nullable(), version: z.number() });
+export const clinicSettingsSchema = clinicSchema.extend({
+  upiId: z.string().nullable(),
+  /** Until how long before a visit patients can move or cancel it in the app. */
+  changeNoticeHours: z.number(),
+  version: z.number(),
+});
 
 const details = z.object({
   name: z.string().trim().min(1).max(100),
@@ -25,6 +30,7 @@ const details = z.object({
     .trim()
     .regex(/^[\w.-]{2,64}@[A-Za-z][A-Za-z0-9.-]{1,63}$/, 'Check the UPI ID. It looks like clinic@bank.')
     .nullable(),
+  changeNoticeHours: z.int().min(0, 'Choose from 0 to 72 hours.').max(72, 'Choose from 0 to 72 hours.'),
 });
 const specialty = z.string().refine((key) => Object.hasOwn(SPECIALTIES, key), 'Choose a specialty from the list.');
 

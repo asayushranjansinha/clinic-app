@@ -42,6 +42,11 @@ export const authentication = fp(
   { name: 'authentication' },
 );
 
+/** A preHandler for the patient side. Staff use their own routes, even for their own records. */
+export async function requirePatient(request: FastifyRequest): Promise<void> {
+  if (request.session.audience !== 'patient') throw new AppError('not_allowed', 'This is only for patients.');
+}
+
 /** A preHandler that lets only staff with this permission through. */
 export function requirePermission(permission: Permission) {
   return async (request: FastifyRequest): Promise<void> => {

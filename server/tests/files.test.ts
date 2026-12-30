@@ -26,19 +26,10 @@ before(async () => {
   reception = await signIn('+919855000001', { isReception: true });
   doctor = await signIn('+919855000002', { isDoctor: true });
   owner = await signIn('+919855000003', { isOwner: true });
-  patientToken = await signInPatient('+919855000009');
+  patientToken = (await clinic.signInPatient('+919855000009')).accessToken;
   patientId = await newPatient();
 });
 after(() => clinic.close());
-
-async function signInPatient(phone: string): Promise<string> {
-  await clinic.call('POST', '/v1/patient-auth/code', { body: { phone } });
-  const { code } = clinic.sent.at(-1)!;
-  const reply = await clinic.call('POST', '/v1/patient-auth/verify', { body: { phone, code, deviceName: 'Phone' } });
-  assert.equal(reply.status, 200, JSON.stringify(reply.body));
-  await clinic.acceptTerms(reply.body.tokens.accessToken);
-  return reply.body.tokens.accessToken;
-}
 
 async function newPatient(): Promise<string> {
   const id = uuidv7();

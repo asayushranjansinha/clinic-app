@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
+import { RequestsNote } from '@/access/requests-note';
 import { brand } from '@/brand';
 import { usePermissions, useSession } from '@/session/use-session';
 import { describeRoles } from '@/team/roles';
@@ -27,6 +28,7 @@ export function StaffHome() {
       />
       {may('schedule.manage') && (
         <>
+          <RequestsNote />
           <TodayNumbers />
           <DoctorsToday />
         </>

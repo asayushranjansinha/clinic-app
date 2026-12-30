@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
+import * as access from '../access/access.operations.ts';
 import * as appointments from '../appointments/appointments.operations.ts';
 import * as treatments from '../clinical/treatments.operations.ts';
 import * as bills from '../billing/bills.operations.ts';
@@ -18,6 +19,10 @@ import type { Operation } from './operation.ts';
 export const operations = new Map<string, Operation<any>>([
   ['add_patient', patients.addPatient],
   ['update_patient', patients.updatePatient],
+  ['confirm_access', access.confirmAccess],
+  ['link_record', access.linkRecord],
+  ['remove_access', access.removeAccess],
+  ['sign_out_patient', access.signOutPatient],
   ['save_hours', schedule.saveHours],
   ['remove_hours', schedule.removeHours],
   ['add_time_off', schedule.addTimeOff],

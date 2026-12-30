@@ -46,6 +46,9 @@ export const isOpen = (status: AppointmentStatus) =>
 /** Only a visit still to come can move. A missed one stays as it is and a new one is booked. */
 export const canMove = (status: AppointmentStatus) => status === 'requested' || status === 'booked';
 
+/** How far ahead patients can book for themselves. */
+export const BOOK_AHEAD_DAYS = 60;
+
 interface Queued {
   urgent: boolean;
   date: string;

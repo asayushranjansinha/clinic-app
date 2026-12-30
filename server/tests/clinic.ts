@@ -33,6 +33,8 @@ export interface TestClinic {
   call(method: 'GET' | 'POST', url: string, options?: { token?: string; body?: unknown; ip?: string }): Promise<Reply>;
   /** Signs staff in and accepts the current terms, as the app does. */
   signIn(phone: string): Promise<Tokens>;
+  /** Signs a patient in with a code and accepts the current terms. */
+  signInPatient(phone: string): Promise<Tokens>;
   acceptTerms(token: string): Promise<Reply>;
   close(): Promise<void>;
 }
@@ -116,6 +118,16 @@ export async function createClinic(): Promise<TestClinic> {
       if (reply.body.step === 'code') {
         reply = await call('POST', '/v1/auth/login', { body: { ...body, code: sent.at(-1)!.code } });
       }
+      if (reply.status !== 200) throw new Error(`Sign in failed: ${JSON.stringify(reply.body)}`);
+      await acceptTerms(reply.body.tokens.accessToken);
+      return reply.body.tokens;
+    },
+    async signInPatient(phone) {
+      // Each patient on their own network, as one address may only ask for so many codes.
+      const ip = `10.0.${phone.slice(-4, -2)}.${phone.slice(-2)}`.replace(/\.0(\d)/g, '.$1');
+      await call('POST', '/v1/patient-auth/code', { body: { phone }, ip });
+      const { code } = sent.findLast((one) => one.phone === phone)!;
+      const reply = await call('POST', '/v1/patient-auth/verify', { body: { phone, code, deviceName: 'Test phone' }, ip });
       if (reply.status !== 200) throw new Error(`Sign in failed: ${JSON.stringify(reply.body)}`);
       await acceptTerms(reply.body.tokens.accessToken);
       return reply.body.tokens;

@@ -2,7 +2,7 @@
 
 import { formatPhone } from '@clinic/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { MessageCircle, Pencil, Phone, TriangleAlert } from 'lucide-react-native';
+import { MessageCircle, Pencil, Phone, Smartphone, TriangleAlert } from 'lucide-react-native';
 import { Linking, StyleSheet, View } from 'react-native';
 import { usePatient } from '@/api/queries';
 import type { Patient } from '@/api/types';
@@ -79,6 +79,14 @@ function Summary({ patient }: { patient: Patient }) {
             icon={MessageCircle}
             title="WhatsApp messages"
             detail={whatsappOk ? 'Agreed to receive them' : 'Has not agreed'}
+          />
+        )}
+        {!archived && (
+          <Row
+            icon={Smartphone}
+            title="App access"
+            detail="Who sees these records on their phone"
+            onPress={() => router.push({ pathname: '/patients/[id]/access', params: { id } })}
           />
         )}
       </List>

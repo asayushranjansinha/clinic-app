@@ -3,7 +3,7 @@
 import { Tabs } from 'expo-router/js-tabs';
 import { CalendarDays, ContactRound, House, type LucideIcon, UserRound, UsersRound } from 'lucide-react-native';
 import type { ColorValue } from 'react-native';
-import { useIsActive, usePermissions } from '@/session/use-session';
+import { useIsActive, useIsPatient, usePermissions } from '@/session/use-session';
 import { TabBar } from '@/ui/tab-bar';
 import { colors } from '@/ui/theme';
 
@@ -11,12 +11,17 @@ import { colors } from '@/ui/theme';
 export default function TabsLayout() {
   const isActive = useIsActive();
   const may = usePermissions();
+  const isPatient = useIsPatient();
   return (
     <Tabs
       tabBar={(props) => (isActive ? <TabBar {...props} /> : null)}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.canvas } }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon(House) }} />
+      <Tabs.Protected guard={isPatient}>
+        <Tabs.Screen name="my-visits" options={{ title: 'Visits', tabBarIcon: tabIcon(CalendarDays) }} />
+        <Tabs.Screen name="family" options={{ title: 'Family', tabBarIcon: tabIcon(UsersRound) }} />
+      </Tabs.Protected>
       <Tabs.Protected guard={may('schedule.manage')}>
         <Tabs.Screen name="schedule" options={{ title: 'Visits', tabBarIcon: tabIcon(CalendarDays) }} />
       </Tabs.Protected>

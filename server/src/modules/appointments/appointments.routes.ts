@@ -11,13 +11,19 @@ import {
   slotsQuery,
   slotsReply,
 } from './appointments.schemas.ts';
+import { expireRequests } from './expiry.ts';
 import { findSlots, getAppointment, getDay, getPatientVisits } from './appointments.service.ts';
 
+const EXPIRY_CHECK_MS = 5 * 60 * 1000;
 const tags = ['Appointments'];
 
 /** Reading only. Booking, moving and every step of a visit are operations. */
 export const appointmentsRoutes: FastifyPluginAsyncZod = async (app) => {
   app.addHook('preHandler', requirePermission('schedule.manage'));
+
+  const expiry = setInterval(() => expireRequests(app.db).catch((error) => app.log.error(error)), EXPIRY_CHECK_MS);
+  expiry.unref();
+  app.addHook('onClose', async () => clearInterval(expiry));
 
   /** Everyone expected or seen on a day. Today when no date is given. */
   app.get(

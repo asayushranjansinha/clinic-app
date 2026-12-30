@@ -15,13 +15,22 @@ export interface OperationContext {
 }
 
 /** One thing a person can change. Its input is checked before `run` sees it. */
-export interface Operation<Schema extends z.ZodType = z.ZodType> {
-  permission: Permission;
+export interface Change<Schema extends z.ZodType = z.ZodType> {
   input: Schema;
   run(ctx: OperationContext, input: z.output<Schema>): Promise<unknown>;
 }
 
+/** A change by staff, allowed by role. */
+export interface Operation<Schema extends z.ZodType = z.ZodType> extends Change<Schema> {
+  permission: Permission;
+}
+
 /** Infers the input type of `run` from the schema. */
 export function operation<Schema extends z.ZodType>(definition: Operation<Schema>): Operation<Schema> {
+  return definition;
+}
+
+/** A change patients make on their own side. `run` must check that the record is theirs. */
+export function patientOperation<Schema extends z.ZodType>(definition: Change<Schema>): Change<Schema> {
   return definition;
 }

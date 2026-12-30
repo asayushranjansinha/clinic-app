@@ -3,7 +3,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { isConflict } from '@/api/client';
-import { useAppointment, useDoctors, useOperation } from '@/api/queries';
+import { useAppointment, useDoctors, useOpenSessions, useOperation } from '@/api/queries';
 import type { Appointment, Doctor, Slot } from '@/api/types';
 import { SlotPicker } from '@/appointments/slot-picker';
 import { Button } from '@/ui/button';
@@ -42,6 +42,7 @@ function MoveForm({ appointment, doctors, today }: MoveFormProps) {
   const [date, setDate] = useState(appointment.date > today ? appointment.date : today);
   const [slot, setSlot] = useState<Slot | null>(null);
   const move = useOperation('move_appointment');
+  const slots = useOpenSessions(doctorId, date);
   const submit = () =>
     move.mutate(
       { id: appointment.id, version: appointment.version, doctorId, when: slot },
@@ -63,7 +64,7 @@ function MoveForm({ appointment, doctors, today }: MoveFormProps) {
       />
       {doctorId && (
         <SlotPicker
-          doctorId={doctorId}
+          slots={slots}
           date={date}
           today={today}
           value={slot}
