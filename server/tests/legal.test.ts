@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { createPool } from '../src/db.ts';
+import { createPool } from '../src/db/pool.ts';
 import { createClinic, type TestClinic } from './clinic.ts';
 
 let clinic: TestClinic;

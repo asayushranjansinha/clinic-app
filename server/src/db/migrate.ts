@@ -2,9 +2,9 @@
 
 import { readdir, readFile } from 'node:fs/promises';
 import pg from 'pg';
-import { createPool, lock, Lock, transaction } from './db.ts';
+import { createPool, lock, Lock, transaction } from './pool.ts';
 
-const MIGRATIONS = new URL('../migrations/', import.meta.url);
+const MIGRATIONS = new URL('../../migrations/', import.meta.url);
 
 /**
  * Applies pending migrations in file order, all or nothing. Runs as the database

@@ -2,7 +2,7 @@
 
 import { buildApp } from './app.ts';
 import { loadConfig } from './config.ts';
-import { createPool } from './db.ts';
+import { createPool } from './db/pool.ts';
 
 const config = loadConfig();
 if (config.NODE_ENV === 'production') {

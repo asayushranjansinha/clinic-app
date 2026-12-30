@@ -2,8 +2,8 @@
 
 // Fills a development database with a made-up clinic. Never run against a real one.
 import { uuidv7 } from '@clinic/shared';
-import { hashPassword } from '../src/auth/passwords.ts';
-import { createPool, transaction } from '../src/db.ts';
+import { hashPassword } from '../src/common/passwords.ts';
+import { createPool, transaction } from '../src/db/pool.ts';
 
 const { DATABASE_URL, SEED_PASSWORD, NODE_ENV } = process.env;
 if (NODE_ENV === 'production' || !DATABASE_URL || !SEED_PASSWORD) {

@@ -143,6 +143,29 @@ flowchart LR
 - The server is the authority. A phone holds a working copy.
 - The dues, recovery and scheduling rules are TypeScript shared by the app and the server.
 
+### How the server code is organized
+
+It follows Fastify's own guidance: shared pieces are plugins, loaded first; each feature is a module with its own routes. The split into services and repositories is the usual layered pattern, also used for SQL in Fastify's official demo.
+
+```text
+server/src/
+  server.ts        starts the server
+  app.ts           loads plugins, then modules under /v1
+  plugins/         errors, safe headers and request limits, sign-in check, API page
+  modules/<name>/  one folder per feature:
+    *.routes.ts      address, who may call it, input and reply schemas
+    *.service.ts     business rules and transactions
+    *.repository.ts  all SQL, and nothing else
+    *.schemas.ts     Zod schemas; the TypeScript types come from them
+  common/, db/     error type, password hashing, database pool, migrations
+```
+
+- A request goes route → service → repository. A plain read may skip the service, because an empty layer adds nothing.
+- Changes made by staff are operations (section 3). They sit in their feature's `*.operations.ts` and take the service's place.
+- Every route in `/v1` is private unless marked `public`, so forgetting a check fails safe.
+- Schemas check what comes in and trim what goes out, so a field not listed can never leak in a reply.
+- `/docs` shows the API, generated from the same schemas. It exists only in development.
+
 ### How it adapts to each specialty
 
 The core knows nothing about teeth, knees or skin. It knows patients, appointments, visits, treatments, money and files. Everything that differs is a **specialty setup**: data loaded into the clinic's database, not separate code.
@@ -448,6 +471,7 @@ Each code costs money, so the server counts them before sending. All numbers are
 - Private files, opened only through the server. File type and size are checked.
 - Secrets live in the server's environment, never in the app or the code.
 - Acceptances of the terms are kept as proof and cannot be edited by the server.
+- Every reply carries safe browser headers, and only fields listed in its schema.
 - Logs never contain names, phone numbers or clinical text.
 - Nightly backup plus continuous log shipping, with a restore test for every clinic.
 

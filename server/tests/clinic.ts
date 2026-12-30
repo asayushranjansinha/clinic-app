@@ -4,11 +4,11 @@ import { randomBytes } from 'node:crypto';
 import { type Roles, uuidv7 } from '@clinic/shared';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.ts';
-import { hashPassword } from '../src/auth/passwords.ts';
-import type { Tokens } from '../src/auth/sessions.ts';
+import { hashPassword } from '../src/common/passwords.ts';
+import type { Tokens } from '../src/modules/sessions/sessions.schemas.ts';
 import { loadConfig } from '../src/config.ts';
-import { createPool, type Pool } from '../src/db.ts';
-import { migrate } from '../src/migrate.ts';
+import { createPool, type Pool } from '../src/db/pool.ts';
+import { migrate } from '../src/db/migrate.ts';
 
 export const PASSWORD = 'correct horse battery';
 const passwordHash = await hashPassword(PASSWORD);

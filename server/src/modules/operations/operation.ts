@@ -2,14 +2,14 @@
 
 import type { Permission } from '@clinic/shared';
 import type { z } from 'zod';
-import { type AuditEntry } from '../audit.ts';
-import type { Session } from '../auth/sessions.ts';
-import type { Queryable } from '../db.ts';
+import type { Queryable } from '../../db/pool.ts';
+import type { NewAuditEntry } from '../audit/audit.repository.ts';
+import type { Session } from '../sessions/sessions.schemas.ts';
 
 export interface OperationContext {
   tx: Queryable;
   session: Session;
-  audit(entry: AuditEntry): Promise<void>;
+  audit(entry: NewAuditEntry): Promise<void>;
 }
 
 /** One thing a person can change. Its input is checked before `run` sees it. */
