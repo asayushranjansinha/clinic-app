@@ -1,0 +1,62 @@
+// Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
+
+import '@/polyfills';
+import { can } from '@clinic/shared';
+import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
+import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
+import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { ApiError } from '@/api/client';
+import { sessionStore } from '@/session/session-store';
+import { useSessionState } from '@/session/use-session';
+import { colors } from '@/ui/theme';
+
+void SplashScreen.preventAutoHideAsync();
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    // The server's refusals will not change on a retry; a lost connection might.
+    queries: { retry: (count, error) => error instanceof ApiError && error.code === 'offline' && count < 2 },
+  },
+});
+
+export default function RootLayout() {
+  const [fontsReady, fontError] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+  });
+  const state = useSessionState();
+  const ready = (fontsReady || fontError !== null) && state.status !== 'loading';
+
+  useEffect(() => void sessionStore.restore(), []);
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
+  useEffect(() => {
+    // The next person on this phone must never see the last one's data.
+    if (state.status === 'signedOut') queryClient.clear();
+  }, [state.status]);
+
+  if (!ready) return null;
+  const user = state.status === 'signedIn' ? state.session.user : null;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Protected guard={user === null}>
+          <Stack.Screen name="staff-sign-in" />
+        </Stack.Protected>
+        <Stack.Protected guard={user !== null && can(user, 'staff.manage')}>
+          <Stack.Screen name="team/[id]" />
+        </Stack.Protected>
+      </Stack>
+    </QueryClientProvider>
+  );
+}

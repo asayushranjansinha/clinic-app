@@ -1,0 +1,48 @@
+// Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
+
+import { formatPhone } from '@clinic/shared';
+import { useMutation } from '@tanstack/react-query';
+import Constants from 'expo-constants';
+import { LogOut, Phone, Stethoscope } from 'lucide-react-native';
+import { StyleSheet } from 'react-native';
+import { brand } from '@/brand';
+import { sessionStore } from '@/session/session-store';
+import { useSession } from '@/session/use-session';
+import { describeRoles } from '@/team/roles';
+import { List, Row } from '@/ui/list';
+import { ProfileHead } from '@/ui/profile-head';
+import { Screen } from '@/ui/screen';
+import { Text } from '@/ui/text';
+import { colors } from '@/ui/theme';
+
+export default function Account() {
+  const session = useSession();
+  const signOut = useMutation({ mutationFn: () => sessionStore.signOut() });
+  if (!session) return null;
+  const { user, audience } = session;
+  const isStaff = audience === 'staff';
+  return (
+    <Screen title="Profile">
+      <ProfileHead name={user.name} status={isStaff ? 'Staff' : 'Patient'} />
+      <List>
+        <Row icon={Phone} title="Mobile number" detail={formatPhone(user.phone)} />
+        {isStaff && <Row icon={Stethoscope} title="Role" detail={describeRoles(user)} />}
+      </List>
+      <List>
+        <Row
+          icon={LogOut}
+          tone="danger"
+          title={signOut.isPending ? 'Signing out' : 'Sign out'}
+          disabled={signOut.isPending}
+          onPress={() => signOut.mutate()}
+        />
+      </List>
+      <Text variant="caption" color={colors.muted} style={styles.legal}>
+        {brand.clinicName}, version {Constants.expoConfig?.version}
+        {'\n'}© 2026 Ayush Ranjan Sinha. All rights reserved.
+      </Text>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({ legal: { textAlign: 'center' } });

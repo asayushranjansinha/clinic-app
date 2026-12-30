@@ -1,0 +1,22 @@
+{
+  "name": "clinic",
+  "private": true,
+  "author": "Ayush Ranjan Sinha",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "app",
+    "server",
+    "shared"
+  ],
+  "scripts": {
+    "db": "docker compose --env-file server/.env -f server/compose.yml up -d --wait",
+    "server": "npm run dev -w server",
+    "ios": "npm run ios -w app",
+    "android": "npm run android -w app",
+    "test": "npm test -w shared && npm test -w server",
+    "typecheck": "npm run typecheck --workspaces"
+  },
+  "overrides": {
+    "react": "19.3.0"
+  }
+}

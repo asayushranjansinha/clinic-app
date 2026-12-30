@@ -1,0 +1,14 @@
+node_modules/
+.env
+.DS_Store
+*.log
+
+# Native projects are generated from app.json by `expo prebuild`
+/app/ios
+/app/android
+/app/.expo
+/app/dist
+expo-env.d.ts
+
+# Uploaded patient files in development
+/server/storage

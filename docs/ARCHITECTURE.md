@@ -1,0 +1,454 @@
+# Clinic app: architecture and plan
+
+Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
+
+Status: approved on 31 December 2026. Building in the order of section 9.
+
+## Features
+
+What the finished app does for each person. Use the numbers to add, drop or change anything.
+
+- **Planned**: in this design
+- **Suggested**: a gap found while writing this list; not in the design below until you say yes
+- **Later**: worth having, but after version 1
+
+### Patient
+
+| # | Feature | Status |
+|---|---|---|
+| P1 | Sign in with a phone number and one-time code | Planned |
+| P2 | Add and switch between family members | Planned |
+| P3 | Choose a specialty and doctor, then book a free time or take a token | Planned |
+| P4 | Move or cancel a visit | Planned |
+| P5 | See "running late" and place in today's list | Planned |
+| P6 | See treatment plan and progress, on a chart where the specialty uses one | Planned |
+| P7 | Open prescriptions, shared scans, photos and visit summary | Planned |
+| P8 | See bills, payments and balance; pay by UPI QR | Planned |
+| P9 | Pay inside the app | Planned (needs payment gateway) |
+| P10 | Upload old reports and photos | Planned |
+| P11 | Reminders and after-care instructions | Planned |
+| P12 | Fill in medical history before the first visit: conditions, current medicines, pregnancy, allergies | Planned |
+| P13 | Read and accept a treatment estimate | Planned |
+| P14 | Join a waiting list for an earlier slot | **Suggested** |
+| P15 | Use the app in Hindi, Bengali or another local language | **Suggested** |
+| P16 | Delete their own login, which Apple requires when an app lets people create accounts | Planned |
+| P17 | Message the clinic | Later |
+| P18 | Rate a visit or leave a Google review | Later |
+| P19 | See the live token number and expected wait | Planned |
+
+### Reception
+
+| # | Feature | Status |
+|---|---|---|
+| R1 | Today's list: booked, arrived, done, missed | Planned |
+| R2 | Register a patient, including shared family numbers | Planned |
+| R3 | Walk-ins | Planned |
+| R4 | Book, move and cancel for a patient | Planned |
+| R5 | Confirm requests from first-time patients | Planned |
+| R6 | Confirm who may see a patient's records | Planned |
+| R7 | Take full, part and advance payments | Planned |
+| R8 | Bills as PDF | Planned |
+| R9 | Close the cash drawer | Planned |
+| R10 | Tell waiting patients the doctor is running late | Planned |
+| R11 | Import the old patient list from Excel | Planned |
+| R12 | Merge two records of the same patient | **Suggested** |
+| R13 | Print bills and prescriptions | Planned |
+| R14 | Token queue for doctors who do not use fixed times, with emergencies moved up | Planned |
+
+### Doctor
+
+| # | Feature | Status |
+|---|---|---|
+| D1 | Patient history and allergy warning on one screen | Planned |
+| D2 | Treatment plan with body area, cost and number of visits; optional, as many visits need none | Planned |
+| D3 | Record a visit by tapping, without typing | Planned |
+| D4 | Several treatments in one visit | Planned |
+| D5 | Prescriptions from the doctor's own templates, as PDF | Planned |
+| D6 | Upload scans, photos and reports, and share them with the patient | Planned |
+| D7 | Private notes the patient never sees | Planned |
+| D8 | Set the next visit while finishing this one | Planned |
+| D9 | Set working hours and time off | Planned |
+| D10 | Mark lasting conditions on a chart, such as a missing tooth or a skin lesion | Planned |
+| D11 | Notes by voice | Later |
+| D12 | Track work sent outside, such as lab tests, crowns or braces | Later |
+| D13 | Visit form that matches the doctor's specialty | Planned |
+| D14 | Health readings over time, such as blood pressure, sugar, weight or growth | Planned |
+| D15 | Vaccination schedule with irregular gaps | Later |
+
+### Owner
+
+| # | Feature | Status |
+|---|---|---|
+| O1 | Recovery list: unfinished treatment, dues, missed visits, check-ups due | Planned |
+| O2 | Send reminders and see money recovered | Planned |
+| O3 | Daily collection by cash, UPI and card | Planned |
+| O4 | Discounts, refunds and cancelled payments | Planned |
+| O5 | Add and remove staff, set roles, sign out a lost phone | Planned |
+| O6 | Price list, clinic details and logo | Planned |
+| O7 | Log of who changed what | Planned |
+| O8 | Monthly reports: income, new patients, missed visits, by doctor | **Suggested** |
+| O9 | Download all clinic data | **Suggested** |
+| O10 | More than one branch | Later |
+| O11 | Expenses and stock | Later |
+| O12 | Choose which specialties the clinic offers, and switch their services and forms on or off | Planned |
+| O13 | Build new visit forms inside the app | Later |
+
+### Whole app
+
+| # | Feature | Status |
+|---|---|---|
+| A1 | Separate branded app, server and database for each clinic | Planned |
+| A2 | Works without internet and syncs later (staff) | Planned |
+| A3 | Face ID or fingerprint lock (staff) | Planned |
+| A4 | Encrypted backups with tested restore | Planned |
+| A5 | Tablet layout for the reception desk | **Suggested** |
+
+### Not planned
+
+- AI diagnosis or medicine advice
+- Video consultations
+- Hospital admissions, beds, operating theatres and nursing charts; this is for outpatient clinics
+- Insurance claims
+- Payroll and accounting
+- A public directory of clinics; each clinic has its own app
+
+## 1. The system
+
+```mermaid
+flowchart LR
+  subgraph Phones["Staff side of the app"]
+    UI[Staff screens] --> Local[(Encrypted SQLite copy)]
+    UI --> Queue[Queue of unsent changes]
+  end
+  subgraph Patients["Patient side of the app"]
+    PUI[Patient screens]
+  end
+  PUI -->|HTTPS, own records only| API
+  Jobs --> Push[Push notifications]
+  Queue -->|HTTPS| API[Fastify server]
+  API -->|new changes| Local
+  API -.->|WebSocket: something changed| UI
+  API --> PG[(PostgreSQL)]
+  API --> Files[(Private file storage)]
+  Jobs[pg-boss worker] --> PG
+  Jobs --> WA[WhatsApp]
+  Jobs --> PDF[PDF maker]
+  Jobs --> Backup[Encrypted off-site backup]
+```
+
+- One installation per clinic: its own server, database, files and keys. No `clinic_id` column is needed, because no two clinics ever share a database.
+- One app for everyone. The login decides whether it opens the staff side or the patient side.
+- One backend application, split into modules: auth, patients, schedule, clinical, billing, follow-up, messaging, files, sync, patient portal.
+- The server is the authority. A phone holds a working copy.
+- The dues, recovery and scheduling rules are TypeScript shared by the app and the server.
+
+### How it adapts to each specialty
+
+The core knows nothing about teeth, knees or skin. It knows patients, appointments, visits, treatments, money and files. Everything that differs is a **specialty setup**: data loaded into the clinic's database, not separate code.
+
+| Part of a setup | General physician | Dental | Physiotherapy | Skin |
+|---|---|---|---|---|
+| Booking | Tokens | Fixed times | Fixed times | Either |
+| Typical care | Single visits, "come back by" date | Several visits per treatment | Package of sessions | Single visits or packages |
+| Visit form | Symptoms, diagnosis, tests advised | Work done, tooth | Pain score, movement, exercises | Area, description, photos |
+| Health readings | Blood pressure, sugar, weight | None | Pain, range of movement | None |
+| Chart | None | Teeth | Body | Body |
+| Place | Room | Chair | Bed | Room |
+
+- A clinic can offer one specialty or several. Each doctor has one, and it decides which form and booking style they get.
+- Forms are built from a fixed set of field types: text, number, yes/no, one choice, several choices, date, photo and health reading. A new specialty that fits these needs no new code.
+- **The limit:** a chart is a drawing, so each new kind (an eye chart, for example) does need code. Version 1 has none, teeth and body.
+- Dentists, physicians and others supply and approve the content of their own setup. The app never suggests a diagnosis or medicine.
+- Version 1 ships and tests three very different setups: **general physician, dental and physiotherapy**. If the core handles all three unchanged, it is general enough.
+
+## 2. Database
+
+Rules that apply to every table:
+
+- IDs are UUIDv7, created on the phone, so records made offline never clash.
+- Money is whole paise in `bigint`. Never decimals.
+- Moments are `timestamptz`. Calendar days are `date` in the clinic's timezone.
+- Editable tables carry `version`, `created_at`, `created_by`, `updated_at`.
+- Clinical and money records are never deleted. They are archived, voided or replaced.
+
+### Relationships
+
+```mermaid
+erDiagram
+  USERS ||--o{ DEVICES : "signs in on"
+  USERS ||--o{ DOCTOR_HOURS : "works"
+  USERS ||--o{ TIME_OFF : takes
+  USERS ||--o{ PATIENTS : "sees records of"
+  USERS ||--o{ APPOINTMENTS : "treats in"
+  PATIENTS ||--o{ APPOINTMENTS : books
+  PATIENTS ||--o{ TREATMENTS : receives
+  PATIENTS ||--o{ VISITS : makes
+  PATIENTS ||--o{ INVOICES : owes
+  PATIENTS ||--o{ PAYMENTS : pays
+  PATIENTS ||--o{ FILES : has
+  PATIENTS ||--o{ MESSAGES : gets
+  PATIENTS ||--o{ FOLLOW_UPS : "chased by"
+  SERVICES ||--o{ TREATMENTS : "priced from"
+  FORM_TEMPLATES ||--o{ VISITS : "sets the questions"
+  PATIENTS ||--o{ CHART_CONDITIONS : "charted with"
+  VISITS ||--o{ HEALTH_READINGS : records
+  APPOINTMENTS ||--o| VISITS : becomes
+  VISITS ||--o{ VISIT_TREATMENTS : includes
+  TREATMENTS ||--o{ VISIT_TREATMENTS : "progresses in"
+  VISITS ||--o{ PRESCRIPTIONS : issues
+  INVOICES ||--o{ PAYMENTS : "settled by"
+```
+
+### The 25 tables
+
+| Table | Why it exists | Main columns |
+|---|---|---|
+| `clinic_settings` | The clinic's name, logo and hours; one row | name, address, phone, logo_file_id, timezone, opening_hours, invoice_prefix, specialties, place_name (room, chair or bed), place_count |
+| `users` | Everyone who can sign in: owner, doctors, reception and patients | name, phone, password_hash (staff only), is_owner, is_doctor, is_reception, specialty and registration_no (doctors only), active, last_login_at |
+| `devices` | Signed-in phones, so a lost one can be signed out | user_id, audience (staff or patient side), name, push_token, refresh_token_hash, previous_token_hash, rotated_at, expires_at, last_seen_at, revoked_at |
+| `login_codes` | One-time codes for patient sign in and the owner's second step | phone, purpose, code_hash, ip, created_at, expires_at, attempts, used_at |
+| `doctor_hours` | Weekly hours and booking style: fixed times or tokens | doctor_id, weekday, opens_at, closes_at, booking_mode, slot_minutes, max_tokens |
+| `time_off` | Holidays and blocked time | doctor_id, starts_at, ends_at, reason |
+| `patients` | The medical record of one person, with or without a login | user_id (optional), relation, access_confirmed_by, access_confirmed_at, full_name, phone, birth_year, gender, allergies (text[]), history_template_id, history_answers (jsonb), whatsapp_ok, archived_at |
+| `appointments` | Plans to come, which may be missed or cancelled | patient_id, doctor_id, place_no (optional), visit_date, starts_at, ends_at, doctor_hours_id, token_no (tokens only), reason, walk_in, booked_by, status |
+| `services` | The clinic's price list, from a consultation to a course of sessions | specialty, title, default_price, default_sessions, default_gap_days, chart_kind, active |
+| `form_templates` | The questions for a visit or medical history, per specialty | specialty, kind, version, fields (jsonb), active |
+| `treatments` | A course of care over several visits; not needed for a single visit | patient_id, doctor_id, service_id, title, chart_kind, sites (text[], such as tooth 36 or left knee), price, sessions_planned, gap_days, status, accepted_at, accepted_by, started_on |
+| `visits` | What really happened on one day | patient_id, doctor_id, appointment_id, started_at, finished_at, form_template_id, form_answers (jsonb), notes (private), patient_summary, return_by |
+| `health_readings` | Numbers worth following over time, such as weight or blood pressure | patient_id, visit_id, reading_type, reading_value, unit, recorded_at |
+| `chart_conditions` | Lasting conditions on a chart, such as a missing tooth | patient_id, chart_kind, site, condition, note, recorded_at, recorded_by, removed_at |
+| `visit_treatments` | Which treatments moved forward in a visit | visit_id, treatment_id, session_no, work_done |
+| `prescriptions` | A signed record; fixed once issued | visit_id, doctor_id, items (jsonb), issued_at, replaces_id, pdf_file_id |
+| `prescription_templates` | The doctor's own saved sets | doctor_id, name, items (jsonb) |
+| `files` | Photos, scans, test reports, old records, PDFs | patient_id, visit_id, kind, storage_key, mime, bytes, sha256, uploaded_by, shared_at |
+| `invoices` | What the patient was charged | number, patient_id, lines (jsonb, each with its treatment), discount, total, issued_on, status, void_reason |
+| `payments` | Money that moved, including refunds and advances | patient_id, invoice_id, receipt_id, kind, amount, mode, received_at, received_by, refund_of, voided_at, voided_by, void_reason |
+| `cash_closes` | The daily drawer count | day, expected, counted, closed_by, note |
+| `follow_ups` | Calls made, snoozes, "not returning" | patient_id, treatment_id, action, note, snooze_until, user_id, at |
+| `messages` | WhatsApp messages and their delivery | patient_id, kind, body, file_id, status, provider_id, error, attempts, sent_by |
+| `operations` | Stops a retry from saving twice | id, user_id, device_id, type, result, at |
+| `audit_log` | Who changed what; also tells phones what is new | seq, user_id, device_id, action, entity, entity_id, before, after, at |
+
+Notes:
+
+- **One person, one login.** Everyone signs in through `users`; the role columns decide what opens. A doctor who is also a patient has one login and one medical record.
+- **Why `patients` is still separate:** a login and a medical record are not one to one. A mother's login shows three records (hers and two children's), and a walk-in who never installs the app has a record and no login.
+- Each record can be opened by one patient login in version 1. Letting both parents see the same child would need a link table later.
+- The database refuses a staff role without a password, and a doctor without a specialty and registration number.
+- Appointment status: requested, booked, arrived, with_doctor, done, no_show, cancelled. A requested slot is held, so nobody else can take it.
+- Form answers are checked against their template. A template that has been used is never edited; a change makes a new version, so old visits still read correctly.
+- Numbers to be compared over time go in `health_readings`, not inside form answers.
+- Blood pressure is two rows from the same visit, `bp_upper` and `bp_lower`, shown together as 120/80.
+- A single visit is charged straight from `services`, with no treatment.
+- A payment covering several invoices is one row per invoice, sharing a `receipt_id`. No `invoice_id` means an advance.
+- Balance = open invoice totals - payments + refunds, ignoring voided rows.
+- Treatment title and price are copied from the price list, so later price changes do not alter history.
+- The recovery list is a query, not a table, so it cannot go stale.
+- The app's database user can add to `audit_log` but not change or remove rows.
+- `lab_orders` comes later as one extra table.
+- pg-boss keeps its own tables in a separate schema.
+
+### Indexes
+
+Primary keys are indexed automatically. These are added because a specific screen or rule needs them:
+
+| Table | Index | What it is for |
+|---|---|---|
+| `users` | unique (phone) | Sign in; one login per number |
+| `devices` | unique (refresh_token_hash) | Keep a phone signed in |
+| `devices` | (user_id) where not revoked | Sign out all of someone's phones |
+| `login_codes` | (phone, created_at desc) | Check the latest code and count codes per number |
+| `login_codes` | (created_at) | Clinic-wide daily cap and cleanup |
+| `doctor_hours` | unique (doctor_id, weekday, opens_at) | Build the free slots |
+| `time_off` | (doctor_id, starts_at) | Hide blocked slots |
+| `patients` | (phone) | Find a family by number |
+| `patients` | (user_id) where set | The records a login may open |
+| `patients` | trigram GIN (full_name) | Search part of a name, or a misspelling |
+| `appointments` | exclusion (doctor_id, time range) while open, not walk-in or token | A doctor cannot be double-booked |
+| `appointments` | exclusion (place_no, time range) while open, not walk-in or token | A room, chair or bed cannot be double-booked |
+| `appointments` | unique (doctor_hours_id, visit_date, token_no) | No token given twice |
+| `appointments` | (starts_at) | Today's list |
+| `appointments` | (created_at) where requested | Reception's list of requests to confirm |
+| `appointments` | (patient_id, starts_at) | A patient's next visit |
+| `treatments` | (patient_id) | Patient screen |
+| `treatments` | (started_on) where active | Recovery list, skipping finished work |
+| `visits` | (patient_id, finished_at desc) | Patient history, newest first |
+| `visits` | unique (appointment_id) | An appointment becomes one visit only |
+| `visit_treatments` | unique (visit_id, treatment_id) | No treatment counted twice in a visit |
+| `visit_treatments` | (treatment_id) | Count finished sessions |
+| `visits` | (return_by) where set | Patients asked to come back who have not |
+| `health_readings` | (patient_id, reading_type, recorded_at desc) | Trend of one type of reading |
+| `chart_conditions` | (patient_id) where not removed | Draw a patient's chart |
+| `form_templates` | unique (specialty, kind, version) | One of each version |
+| `prescriptions` | (visit_id) | Show a visit's prescription |
+| `files` | (patient_id, created_at desc) | Patient photos and reports |
+| `invoices` | unique (number) | No repeated bill numbers |
+| `invoices` | (patient_id) where open | Balance |
+| `payments` | (invoice_id) | What is paid on a bill |
+| `payments` | (patient_id) | Payment history and advances |
+| `payments` | (received_at) | Today's collection |
+| `follow_ups` | (patient_id, at desc) | Last contact |
+| `messages` | (patient_id, created_at desc) | Message history |
+| `messages` | (created_at) where queued | The next message to send |
+| `audit_log` | (entity, entity_id) | History of one record |
+
+`operations.id`, `cash_closes.day` and `audit_log.seq` are primary keys, so retry checks, one close per day and phone syncing need nothing extra.
+
+## 3. How a change is saved
+
+1. The phone sends an **operation**, such as `finish_visit`, with a unique ID. It never sends raw rows.
+2. The server checks the login, role, input and business rules.
+3. One database transaction saves the records, the audit entry and any queued message. It is all or nothing.
+4. Other phones get a "something changed" signal and fetch what is new.
+
+Operations that write take a short database lock, so change numbers always become visible in order and no phone can skip one. At 5-10 staff per clinic this costs nothing noticeable.
+
+## 4. Offline
+
+| Works offline | Needs a connection |
+|---|---|
+| Today's list and patient history | Signing in for the first time |
+| New patient, visit notes, prescription | Voids, refunds, discounts, cash close |
+| Recording a payment | Staff and settings changes |
+| Requesting a booking (shown as "not confirmed") | Sending messages and making PDFs |
+
+When two phones clash:
+
+- **Additions** (visits, payments, notes): both are kept.
+- **Edits to the same record**: the second save is refused if the version is old, and the person sees both values.
+- **Bookings**: the first to reach the server wins; the other is asked to choose a new time.
+- **Payments above the balance**: kept as an advance, because the money was really received.
+
+## 5. Logins and roles
+
+- Staff sign in with phone number and password (Argon2id); patients with a one-time code. Access token lasts 15 minutes; refresh token lasts 30 days for staff and 180 days for patients, changes at every use and is stored in the phone's secure storage.
+- The app locks after a few idle minutes and opens with Face ID, fingerprint or device passcode.
+- The owner adds staff, resets passwords and signs out any phone. The owner's login needs a second step.
+
+| Action | Reception | Doctor | Owner |
+|---|---|---|---|
+| Register patients, book, check in | Yes | Yes | Yes |
+| See allergies and treatment names | Yes | Yes | Yes |
+| See clinical notes, form answers, health readings, reports, prescription history | No | Yes | Only if also a doctor |
+| Print an issued prescription | Yes | Yes | Yes |
+| Write visits, plans and prescriptions | No | Yes | Only if also a doctor |
+| Take payments | Yes | Yes | Yes |
+| Give discounts, void, refund | No | No | Yes |
+| Close the cash drawer | Yes | No | Yes |
+| See total collections and recovery | No | No | Yes |
+| Manage staff, prices and settings | No | No | Yes |
+
+The server enforces this table. A phone is never sent data its user may not see, so hiding a button is not the protection.
+
+## 6. The patient side
+
+### What a patient can do
+
+| Before the visit | At the clinic | After the visit |
+|---|---|---|
+| Book, move or cancel a visit | See "running late" updates | See treatment progress, on a chart where used |
+| Pick a doctor, then a free time or a token | See the live token or their place in today's list | Open prescriptions, shared reports and photos |
+| Add family members | | See bills, payments and balance |
+| Upload old reports | | Read after-care instructions, get the next-visit reminder |
+
+### Signing in and seeing records
+
+1. The patient enters their phone number and a six-digit code. It lasts 5 minutes and allows 5 tries.
+2. They can book straight away.
+3. Medical records open after reception confirms, once, that this login belongs to that patient. A shared or reassigned number therefore never exposes someone's records by itself.
+
+### Limits on login codes
+
+Each code costs money, so the server counts them before sending. All numbers are starting values, kept in settings.
+
+| Limit | Value |
+|---|---|
+| Wait before "Resend" works | 30 seconds, then 2 minutes |
+| Codes per phone number | 3 an hour, 5 a day |
+| Wrong tries per code | 5, then a new code is needed |
+| Codes per internet address | 20 an hour; kept loose because clinic Wi-Fi and mobile networks share addresses |
+| Codes for the whole clinic | 200 a day; the owner is alerted at 80% |
+| Countries | Indian mobile numbers only |
+
+- The first code counts too: 3 an hour means one code and two resends.
+- A new code cancels the old one.
+- Asking again during the wait, for example after the reply was lost on poor internet, leads to the code already sent instead of an error. Nothing new is sent.
+- Counting and saving happen under one lock, so tapping "Resend" quickly cannot slip past a limit.
+- At a limit, the app says when to try again and shows the clinic's phone number. Nothing is sent.
+- Patients stay signed in for 180 days from last use, so most need a code only once per phone.
+- Codes older than 7 days are deleted daily.
+
+### Booking rules
+
+- Known patients: a free slot is confirmed at once.
+- First-time patients: the slot is held as a request until reception confirms it. Unconfirmed requests expire.
+- Each patient may hold two upcoming visits. The clinic sets how late a visit can be moved or cancelled.
+- Doctors who use tokens have a daily limit, and the number is given out by the server so it cannot repeat.
+- The same database rule that stops staff double-booking applies here.
+
+### What the patient sees
+
+| Shown automatically | Only when the doctor shares it | Never shown |
+|---|---|---|
+| Appointments, plan and progress, prescriptions, bills | Reports, scans, photos, health readings, visit summary | Private clinical notes, follow-up notes, audit log, other patients |
+
+### Separation from the staff side
+
+- Patient requests use their own routes (`/v1/me/...`), which only ever read `patients` rows linked to that login. A patient session is refused on every staff route.
+- A one-time code opens only the patient side, even for a doctor's own number. The staff side always needs the password.
+- Roles can be changed only by the owner, through one dedicated operation. No other code writes those columns.
+- Patients never use the staff sync. They need a connection, with the last screen kept for reading offline.
+
+### Needs outside accounts
+
+- Login codes by WhatsApp or SMS: a messaging account. In development the code is printed in the server log.
+- Paying online: a payment gateway account. Until then the app shows the clinic's UPI QR code and reception records the payment.
+- Push notifications: Apple and Google developer accounts.
+
+## 7. API
+
+| Route | Purpose |
+|---|---|
+| `POST /v1/auth/login`, `/refresh`, `/logout` | Sessions |
+| `POST /v1/operations` | Send one or more queued changes |
+| `GET /v1/sync?after=<seq>` | Fetch what is new |
+| `GET /v1/live` | WebSocket signal only, no patient data |
+| `POST /v1/files`, `GET /v1/files/:id` | Upload and view, with a permission check each time |
+| `POST /v1/patient-auth/code`, `/verify` | Patient sign in |
+| `GET /v1/me/...`, `POST /v1/me/appointments` | Patient records and booking |
+| `GET /v1/slots` | Free times or remaining tokens for a doctor |
+| `GET /v1/reports/...` | Owner reports |
+| `POST /v1/webhooks/whatsapp` | Delivery updates, signature checked |
+| `GET /health` | Monitoring |
+
+## 8. Security
+
+- HTTPS only. The database is not reachable from the internet.
+- Login and API rate limits. Every query uses parameters.
+- Encrypted disk, encrypted backups, encrypted copy on the phone.
+- Private files, opened only through the server. File type and size are checked.
+- Secrets live in the server's environment, never in the app or the code.
+- Logs never contain names, phone numbers or clinical text.
+- Nightly backup plus continuous log shipping, with a restore test for every clinic.
+
+## 9. Plan
+
+Ownership: all code is copyright (c) 2026 Ayush Ranjan Sinha. The full notice is in `LICENSE` at the project root, every source file starts with a one-line notice, and the app shows it on its About screen. Clinics license the app and own their data, not the code.
+
+Every step is reviewed before the next one starts. "Done when" is checked on a real PostgreSQL database and, for screens, on iPhone. Android is built and fully tested once, in step 10 before release, to avoid testing everything twice.
+
+| Step | What gets built | Features | Done when |
+|---|---|---|---|
+| 0. Review | This document agreed; suggested features accepted or dropped | All | You approve it in writing |
+| 1. Screen design | Every staff and patient screen as pictures, no code | All | You approve the look and the flow |
+| 2. Foundation | Project setup, all 25 tables, migrations, staff logins, roles, audit log | O5, O7, A1 | Each role is refused everything the role table forbids |
+| 3. Clinic day | Patients, specialty setups, doctor hours, times and tokens, appointments, visit forms, health readings, treatments | R1-R4, R14, D1-D4, D8-D10, D13, D14, O12 | Two people booking the same time or token at once never both get it, and one day runs correctly in all three setups |
+| 4. Money | Invoices, payments, advances, refunds, cash close | R7, R9, O3, O4, O6 | Balances stay correct through part payments, cancellations and refunds |
+| 5. Staff app | Staff screens on the real backend, offline saving and syncing, app lock | A2, A3 | A full clinic day with the internet cut loses and repeats nothing |
+| 6. Records | Prescriptions, PDFs, uploads, sharing, private notes | R8, R13, D5-D7 | A file opens only for people allowed to see it |
+| 7. Patient app | Sign in, family, booking, records, bills, uploads | P1-P8, P10, P12, P13, P16, P19, R5, R6 | One patient can never reach another patient's data |
+| 8. Bringing patients back | Recovery list, follow-ups, reminders, running-late updates | O1, O2, P11, R10 | Each lost patient appears once, for the right reason |
+| 9. Outside services | WhatsApp, push notifications, online payment | P9 | Real test messages and a test payment arrive; retries never repeat them |
+| 10. Going live | Server setup script, one-command updates for every clinic, patient import from Excel, backups, monitoring, branded builds | A1, A4, R11 | Every screen works on Android, a new clinic is set up by script and a backup restores fully |
+
+Order: 2 to 4 come first because every screen depends on them. Step 7 follows step 6 because patients can only see what staff have recorded.

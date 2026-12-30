@@ -1,0 +1,42 @@
+// Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
+
+import { uuidv7 } from '@clinic/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
+import { sessionStore } from '@/session/session-store';
+import { request } from './client';
+import type { AuditEntry, Clinic, StaffMember } from './types';
+
+export const useClinic = () => useQuery({ queryKey: ['clinic'], queryFn: () => request<Clinic>('/v1/clinic') });
+
+export const useStaff = () =>
+  useQuery({
+    queryKey: ['staff'],
+    queryFn: async () => (await sessionStore.call<{ staff: StaffMember[] }>('/v1/staff')).staff,
+  });
+
+export const useAuditLog = () =>
+  useQuery({
+    queryKey: ['audit'],
+    queryFn: async () => (await sessionStore.call<{ entries: AuditEntry[] }>('/v1/audit')).entries,
+  });
+
+/**
+ * Sends one kind of change. The request id is kept until the server answers, so
+ * tapping Save again after a timeout cannot save twice.
+ */
+export function useOperation<Input extends object>(type: string) {
+  const client = useQueryClient();
+  const pending = useRef<{ id: string; input: string } | null>(null);
+  return useMutation({
+    mutationFn: async (input: Input) => {
+      const fingerprint = JSON.stringify(input);
+      if (pending.current?.input !== fingerprint) pending.current = { id: uuidv7(), input: fingerprint };
+      const body = { id: pending.current.id, type, input };
+      const reply = await sessionStore.call<{ result: unknown }>('/v1/operations', { method: 'POST', body });
+      pending.current = null;
+      return reply.result;
+    },
+    onSettled: () => client.invalidateQueries(),
+  });
+}

@@ -1,0 +1,111 @@
+// Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
+
+import { randomBytes } from 'node:crypto';
+import { type Roles, uuidv7 } from '@clinic/shared';
+import type { FastifyInstance } from 'fastify';
+import { buildApp } from '../src/app.ts';
+import { hashPassword } from '../src/auth/passwords.ts';
+import type { Tokens } from '../src/auth/sessions.ts';
+import { loadConfig } from '../src/config.ts';
+import { createPool, type Pool } from '../src/db.ts';
+import { migrate } from '../src/migrate.ts';
+
+export const PASSWORD = 'correct horse battery';
+const passwordHash = await hashPassword(PASSWORD);
+
+export interface Reply {
+  status: number;
+  body: any;
+}
+
+export interface TestClinic {
+  app: FastifyInstance;
+  pool: Pool;
+  /** Codes "sent" so far, newest last. */
+  sent: { phone: string; code: string }[];
+  addUser(phone: string, roles?: Partial<Roles>): Promise<string>;
+  call(method: 'GET' | 'POST', url: string, options?: { token?: string; body?: unknown; ip?: string }): Promise<Reply>;
+  signIn(phone: string): Promise<Tokens>;
+  close(): Promise<void>;
+}
+
+/** A complete server on its own throwaway PostgreSQL database. */
+export async function createClinic(): Promise<TestClinic> {
+  const { DATABASE_OWNER_URL, DATABASE_URL, DB_APP_PASSWORD } = process.env;
+  if (!DATABASE_OWNER_URL || !DATABASE_URL || !DB_APP_PASSWORD) throw new Error('Run "npm run setup -w server" first.');
+  const name = `clinic_test_${randomBytes(6).toString('hex')}`;
+  const forDatabase = (url: string) => Object.assign(new URL(url), { pathname: `/${name}` }).toString();
+
+  const admin = createPool(DATABASE_OWNER_URL);
+  await admin.query(`CREATE DATABASE ${name}`);
+  // Roles belong to the whole server, so test files running side by side take turns here.
+  const turn = await admin.connect();
+  await turn.query('SELECT pg_advisory_lock(99)');
+  try {
+    await migrate(forDatabase(DATABASE_OWNER_URL), DB_APP_PASSWORD);
+  } finally {
+    await turn.query('SELECT pg_advisory_unlock(99)');
+    turn.release();
+  }
+
+  const pool = createPool(forDatabase(DATABASE_URL));
+  await pool.query(
+    "INSERT INTO clinic_settings (name, phone, specialties) VALUES ('Test Clinic', '+919800000000', '{general}')",
+  );
+  const sent: TestClinic['sent'] = [];
+  const app = await buildApp({
+    config: loadConfig({ NODE_ENV: 'test', DATABASE_URL, SERVER_SECRET: 'x'.repeat(32) }),
+    pool,
+    sendCode: async (phone, code) => void sent.push({ phone, code }),
+  });
+
+  const call: TestClinic['call'] = async (method, url, { token, body, ip } = {}) => {
+    const response = await app.inject({
+      method,
+      url,
+      ...(ip && { remoteAddress: ip }),
+      ...(body !== undefined && { payload: body as object }),
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+    });
+    return { status: response.statusCode, body: response.json() };
+  };
+
+  return {
+    app,
+    pool,
+    sent,
+    call,
+    async addUser(phone, roles = {}) {
+      const id = uuidv7();
+      const staff = roles.isOwner || roles.isDoctor || roles.isReception;
+      await pool.query(
+        `INSERT INTO users (id, name, phone, password_hash, is_owner, is_doctor, is_reception, specialty, registration_no)
+         VALUES ($1, 'Test person', $2, $3, $4, $5, $6, 'general', 'T-1')`,
+        [
+          id,
+          phone,
+          staff ? passwordHash : null,
+          roles.isOwner ?? false,
+          roles.isDoctor ?? false,
+          roles.isReception ?? false,
+        ],
+      );
+      return id;
+    },
+    async signIn(phone) {
+      const body = { phone, password: PASSWORD, deviceName: 'Test phone' };
+      let reply = await call('POST', '/v1/auth/login', { body });
+      if (reply.body.step === 'code') {
+        reply = await call('POST', '/v1/auth/login', { body: { ...body, code: sent.at(-1)!.code } });
+      }
+      if (reply.status !== 200) throw new Error(`Sign in failed: ${JSON.stringify(reply.body)}`);
+      return reply.body.tokens;
+    },
+    async close() {
+      await app.close();
+      await pool.end();
+      await admin.query(`DROP DATABASE ${name} WITH (FORCE)`);
+      await admin.end();
+    },
+  };
+}
