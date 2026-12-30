@@ -1,11 +1,13 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import type { AppointmentStatus } from '@clinic/shared';
-import { ApiError, checkConnection, isOffline, OFFLINE_MESSAGE, type RequestOptions } from '@/api/client';
+import { ApiError, checkConnection, isOffline, OFFLINE_MESSAGE, request, type RequestOptions } from '@/api/client';
 import type {
   Account,
   Appointment,
+  Clinic,
   Doctor,
+  LatestPrescription,
   OpenSession,
   Patient,
   PatientRecord,
@@ -66,6 +68,20 @@ export const read = <T>(path: string): Promise<T> =>
     },
     () => saved.get<T>(path),
   );
+
+/** Open to everyone, so it is asked for without signing in. */
+export const readClinic = (): Promise<Clinic> =>
+  readOr(
+    async () => {
+      const clinic = await request<Clinic>('/v1/clinic');
+      saved.put('/v1/clinic', clinic);
+      return clinic;
+    },
+    () => saved.get<Clinic>('/v1/clinic'),
+  );
+
+export const readLatestPrescription = (patientId: string): Promise<LatestPrescription> =>
+  read(`/v1/patients/${patientId}/prescription`);
 
 /** A saved reply still says which day it came from. The phone knows better. */
 const datedToday = <T extends { today: string }>(reply: T): T => ({ ...reply, today: phoneClock().today });
@@ -199,7 +215,7 @@ export async function readSlots(doctorId: string, date: string): Promise<OpenSes
 
 export const readRecord = async (patientId: string): Promise<PatientRecord> =>
   showRecord(
-    await readAbout<PatientRecord>(patientId, 'record', { today: '', visits: [], treatments: [], conditions: [] }),
+    await readAbout<PatientRecord>(patientId, 'record', { today: '', visits: [], treatments: [], conditions: [], prescriptions: [] }),
     patientId,
     outbox.waiting(),
     known,

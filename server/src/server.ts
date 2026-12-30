@@ -17,8 +17,12 @@ const app = await buildApp({
   sendCode: async (phone, code) => console.log(`[development] Login code for ${phone}: ${code}`),
 });
 
+/** Requests under way get this long to finish. Phones keep idle connections open for much longer. */
+const GRACE_MS = 5_000;
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
+    setTimeout(() => app.server.closeAllConnections(), GRACE_MS).unref();
     await app.close();
     await pool.end();
   });

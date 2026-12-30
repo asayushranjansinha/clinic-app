@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { findReadingPart, formatMoney, formatPhone, formatTime, PAYMENT_MODES } from '@clinic/shared';
+import { describeMedicine, findReadingPart, formatMoney, formatPhone, formatTime, PAYMENT_MODES } from '@clinic/shared';
 import { STATUS } from '@/appointments/describe';
 import { formatFullDate } from '@/ui/format';
 import type { Change } from './changes';
@@ -19,6 +19,8 @@ export function describeChange({ type, input }: Change): string {
       return input.urgent ? 'Marked as emergency' : 'Not an emergency';
     case 'save_visit':
       return 'Visit notes';
+    case 'issue_prescription':
+      return input.items.length > 0 ? 'Prescription' : 'Prescription taken back';
     case 'take_payment':
       return `Payment of ${formatMoney(input.amount)}`;
   }
@@ -54,6 +56,8 @@ export function contentsOf({ type, input }: Change): string[] {
         input.notes ?? '',
         input.returnBy ? `Come back by ${formatFullDate(input.returnBy)}` : '',
       ].filter(Boolean);
+    case 'issue_prescription':
+      return [...input.items.map((item) => `${item.name}: ${describeMedicine(item)}`), input.advice ?? ''].filter(Boolean);
     case 'take_payment':
       return [`Paid by ${PAYMENT_MODES[input.mode]}`];
     default:

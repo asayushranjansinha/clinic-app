@@ -2,6 +2,7 @@
 
 import { useRouter } from 'expo-router';
 import { CalendarClock, CalendarPlus, Lock, MessageSquareText, Pencil, Stethoscope } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Visit } from '@/api/types';
 import { useSession } from '@/session/use-session';
@@ -13,8 +14,15 @@ import { Text } from '@/ui/text';
 import { colors, radius, space } from '@/ui/theme';
 import { filledIn } from './describe';
 
+interface VisitNotesProps {
+  visit: Visit;
+  today: string;
+  /** What else belongs to the visit, shown between the notes and the next steps. */
+  children?: ReactNode;
+}
+
 /** One visit as it was recorded, for reading. */
-export function VisitNotes({ visit, today }: { visit: Visit; today: string }) {
+export function VisitNotes({ visit, today, children }: VisitNotesProps) {
   const router = useRouter();
   const isMine = useSession()?.user.id === visit.doctor.id;
   const { patientId, patientSummary, notes, returnBy, work, finished } = visit;
@@ -61,6 +69,7 @@ export function VisitNotes({ visit, today }: { visit: Visit; today: string }) {
       {!work.length && !findings.length && !patientSummary && !notes && !returnBy && (
         <Text color={colors.muted}>Nothing was written down for this visit.</Text>
       )}
+      {children}
       {finished && (
         <Button
           label="Book the next visit"

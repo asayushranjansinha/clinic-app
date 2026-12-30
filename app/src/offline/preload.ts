@@ -3,7 +3,17 @@
 import { addDays, can } from '@clinic/shared';
 import { sessionStore } from '@/session/session-store';
 import { connection } from './connection';
-import { readAccount, readDay, readDoctors, readPatient, readPatientVisits, readRecord, readSlots, read } from './reads';
+import {
+  read,
+  readAccount,
+  readDay,
+  readDoctors,
+  readLatestPrescription,
+  readPatient,
+  readPatientVisits,
+  readRecord,
+  readSlots,
+} from './reads';
 import { saved } from './saved';
 import { stillToSee } from './show-waiting';
 
@@ -53,6 +63,9 @@ export async function preload(): Promise<void> {
       await fetchUnlessFresh(path, () => readPatient(id));
       await fetchUnlessFresh(`${path}/appointments`, () => readPatientVisits(id));
       if (can(user, 'clinical.read')) await fetchUnlessFresh(`${path}/record`, () => readRecord(id));
+      else if (can(user, 'prescriptions.print')) {
+        await fetchUnlessFresh(`${path}/prescription`, () => readLatestPrescription(id));
+      }
       if (can(user, 'payments.take')) await fetchUnlessFresh(`${path}/account`, () => readAccount(id));
     }
   } catch {

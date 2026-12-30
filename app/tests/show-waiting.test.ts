@@ -171,3 +171,14 @@ test('times that passed or were given out on this phone are not offered', () => 
   assert.deepEqual(at('10:05')[0]!.times, ['10:30', '11:30']);
   assert.deepEqual(at('12:00'), []);
 });
+
+test('a prescription written without internet shows with its visit, and a correction takes its place', () => {
+  const medicine = { name: 'Paracetamol', dose: '1 tablet', times: ['night' as const], food: 'after' as const, days: 3, note: null };
+  const base = { patientId: 'asha', visitId: 'notes', items: [medicine], advice: null };
+  const first = change('issue_prescription', { ...base, id: 'first', replacesId: null });
+  const second = change('issue_prescription', { ...base, id: 'second', replacesId: 'first' });
+  const late = change('issue_prescription', { ...base, id: 'late', replacesId: 'first' });
+  const empty: PatientRecord = { today: TODAY, visits: [], treatments: [], conditions: [], prescriptions: [] };
+  const shown = showRecord(empty, 'asha', [first, second, late], known);
+  assert.deepEqual(shown.prescriptions.map(({ id, doctor: { name } }) => [id, name]), [['second', 'Dr. Sen']]);
+});

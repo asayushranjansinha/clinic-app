@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { READINGS, type ReadingName } from '@clinic/shared';
+import { MEDICINE_FOOD, MEDICINE_TIMES, type MedicineFood, type MedicineTime, READINGS, type ReadingName } from '@clinic/shared';
 import { z } from 'zod';
 
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -73,7 +73,46 @@ export const addConditionInput = z.object({
 });
 export const removeConditionInput = z.object({ id: z.uuid() });
 
+const medicine = z
+  .object({
+    name: text(120),
+    dose: text(60),
+    times: z.array(z.enum(Object.keys(MEDICINE_TIMES) as [MedicineTime, ...MedicineTime[]])).max(5),
+    food: z.enum(Object.keys(MEDICINE_FOOD) as [MedicineFood, ...MedicineFood[]]),
+    days: z.int().min(1).max(365).nullable(),
+    note: text(200).nullable(),
+  })
+  .refine(({ times, note }) => times.length > 0 || note !== null, 'Say when to take each medicine.');
+const medicines = z.array(medicine).max(30);
+
+export const issuePrescriptionInput = z.object({
+  id: z.uuid(),
+  patientId: z.uuid(),
+  visitId: z.uuid(),
+  /** Empty takes back the prescription it replaces. */
+  items: medicines,
+  advice: text(2000).nullable(),
+  /** The visit's prescription as the doctor saw it, or null when there was none. */
+  replacesId: z.uuid().nullable(),
+});
+export const addTemplateInput = z.object({ id: z.uuid(), name: text(60), items: medicines.min(1) });
+export const removeTemplateInput = z.object({ id: z.uuid() });
+
 const person = z.object({ id: z.string(), name: z.string() });
+export const prescriptionSchema = z.object({
+  id: z.string(),
+  visitId: z.string(),
+  doctor: person.extend({ specialty: z.string().nullable(), registrationNo: z.string().nullable() }),
+  issuedOn: z.string(),
+  items: medicines,
+  advice: z.string().nullable(),
+});
+const templateSchema = z.object({ id: z.string(), name: z.string(), items: medicines });
+/** All that reception needs to print, and nothing else from the record. */
+export const latestPrescriptionReply = z.object({
+  prescription: prescriptionSchema.nullable(),
+  returnBy: z.string().nullable(),
+});
 export const visitSchema = z.object({
   id: z.string(),
   version: z.number(),
@@ -128,6 +167,8 @@ export const recordReply = z.object({
   visits: z.array(visitSchema),
   treatments: z.array(treatmentSchema),
   conditions: z.array(conditionSchema),
+  /** The current one of each visit, the latest first. */
+  prescriptions: z.array(prescriptionSchema),
 });
 export const setupReply = z.object({
   fields: z.array(formField),
@@ -142,6 +183,10 @@ export const setupReply = z.object({
       chartKind,
     }),
   ),
+  /** The doctor's own sets of medicines. */
+  prescriptionSets: z.array(templateSchema),
+  /** What this doctor prescribes, the most used first. */
+  usualMedicines: z.array(medicine),
 });
 export const patientParams = z.object({ id: z.uuid() });
 
@@ -149,5 +194,7 @@ export type SaveVisitInput = z.output<typeof saveVisitInput>;
 export type AddTreatmentInput = z.output<typeof addTreatmentInput>;
 export type Visit = z.infer<typeof visitSchema>;
 export type Treatment = z.infer<typeof treatmentSchema>;
+export type PrescriptionTemplate = z.infer<typeof templateSchema>;
+export type LatestPrescription = z.infer<typeof latestPrescriptionReply>;
 export type Condition = z.infer<typeof conditionSchema>;
 export type Setup = z.infer<typeof setupReply>;

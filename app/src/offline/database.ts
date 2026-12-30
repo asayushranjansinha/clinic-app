@@ -22,6 +22,9 @@ const TABLES = `
     problem text
   );`;
 
+/** Raised whenever a reply of the server changes shape, so an updated app never reads an old copy. */
+const COPIES_VERSION = 2;
+
 let open: SQLiteDatabase | null = null;
 
 /** The phone's own database, encrypted with a key that never leaves the phone's secure storage. */
@@ -42,6 +45,7 @@ function openWith(key: string): SQLiteDatabase {
   const db = openDatabaseSync(NAME);
   try {
     db.execSync(`PRAGMA key = "x'${key}'"; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; ${TABLES}`);
+    dropOldCopies(db);
     return db;
   } catch (error) {
     db.closeSync();
@@ -50,4 +54,9 @@ function openWith(key: string): SQLiteDatabase {
     deleteDatabaseSync(NAME);
     return openWith(key);
   }
+}
+
+function dropOldCopies(db: SQLiteDatabase): void {
+  const { user_version: version } = db.getFirstSync<{ user_version: number }>('PRAGMA user_version')!;
+  if (version !== COPIES_VERSION) db.execSync(`DELETE FROM saved; PRAGMA user_version = ${COPIES_VERSION};`);
 }

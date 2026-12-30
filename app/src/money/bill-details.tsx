@@ -1,12 +1,15 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { formatMoney, parseMoney } from '@clinic/shared';
+import { billPage, formatMoney, parseMoney } from '@clinic/shared';
 import { useRouter } from 'expo-router';
 import { HandCoins } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useOperation } from '@/api/queries';
-import type { Bill } from '@/api/types';
+import type { Bill, Patient } from '@/api/types';
+import { onPaper } from '@/documents/paper';
+import { PaperActions } from '@/documents/paper-actions';
+import { useLetterhead } from '@/documents/use-letterhead';
 import { usePermissions } from '@/session/use-session';
 import { Button } from '@/ui/button';
 import { Chip } from '@/ui/chip';
@@ -19,11 +22,12 @@ import { colors, radius, space } from '@/ui/theme';
 import { billStatus, dueOn } from './describe';
 import { ReasonStep } from './reason-step';
 
-export function BillDetails({ bill }: { bill: Bill }) {
+export function BillDetails({ bill, patient }: { bill: Bill; patient: Patient }) {
   const router = useRouter();
   const may = usePermissions();
   const { id, patientId, number, issuedOn, lines, discount, total, paid, cancelled, cancelReason } = bill;
   const due = dueOn(bill);
+  const letterhead = useLetterhead();
   return (
     <>
       <View style={styles.head}>
@@ -54,6 +58,9 @@ export function BillDetails({ bill }: { bill: Bill }) {
           icon={HandCoins}
           onPress={() => router.push({ pathname: '/patients/[id]/money/pay', params: { id: patientId, billId: id } })}
         />
+      )}
+      {letterhead && (
+        <PaperActions paper={{ html: billPage(letterhead, onPaper(patient), bill), fileName: `Bill ${number}` }} />
       )}
       {may('payments.adjust') && !cancelled && <Adjust bill={bill} />}
     </>

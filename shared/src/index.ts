@@ -11,3 +11,5 @@ export * from './forms.ts';
 export * from './charts.ts';
 export * from './treatments.ts';
 export * from './money.ts';
+export * from './prescriptions.ts';
+export * from './documents.ts';

@@ -7,7 +7,9 @@ import type {
   ChartKind,
   DoctorHours,
   FormField,
+  Medicine,
   PaymentMode,
+  Prescription,
   Reading,
   Roles,
   TimeOff,
@@ -94,6 +96,8 @@ export interface Doctor {
   id: string;
   name: string;
   specialty: string;
+  /** Printed on prescriptions. */
+  registrationNo: string | null;
   hours: DoctorHours[];
   /** Now or still to come. */
   timeOff: TimeOff[];
@@ -193,6 +197,8 @@ export interface PatientRecord {
   visits: Visit[];
   treatments: Treatment[];
   conditions: ChartCondition[];
+  /** The current one of each visit, the latest first. */
+  prescriptions: Prescription[];
   /** Set when the phone has no saved copy, so earlier history may exist. */
   incomplete?: true;
 }
@@ -219,6 +225,22 @@ export interface Setup {
   fields: FormField[];
   chartKind: ChartKind;
   services: Service[];
+  prescriptionSets: PrescriptionSet[];
+  /** What this doctor prescribes, the most used first. */
+  usualMedicines: Medicine[];
+}
+
+/** Medicines a doctor often gives together. */
+export interface PrescriptionSet {
+  id: string;
+  name: string;
+  items: Medicine[];
+}
+
+/** The newest prescription of a patient, for printing. */
+export interface LatestPrescription {
+  prescription: Prescription | null;
+  returnBy: string | null;
 }
 
 export interface BillLine {

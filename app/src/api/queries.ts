@@ -10,8 +10,10 @@ import {
   read,
   readAccount,
   readAppointment,
+  readClinic,
   readDay,
   readDoctors,
+  readLatestPrescription,
   readPatient,
   readPatientVisits,
   readRecord,
@@ -23,7 +25,6 @@ import { ApiError, OFFLINE_MESSAGE, request } from './client';
 import type {
   AuditEntry,
   CashDay,
-  Clinic,
   ClinicSettings,
   Collections,
   LegalDocument,
@@ -32,7 +33,7 @@ import type {
   StaffMember,
 } from './types';
 
-export const useClinic = () => useQuery({ queryKey: ['clinic'], queryFn: () => request<Clinic>('/v1/clinic') });
+export const useClinic = () => useQuery({ queryKey: ['clinic'], queryFn: readClinic });
 
 export const useClinicSettings = () =>
   useQuery({
@@ -116,6 +117,12 @@ export const useRecord = (patientId: string) =>
   useQuery({
     queryKey: ['record', patientId],
     queryFn: () => readRecord(patientId),
+  });
+
+export const useLatestPrescription = (patientId: string) =>
+  useQuery({
+    queryKey: ['prescription', patientId],
+    queryFn: () => readLatestPrescription(patientId),
   });
 
 export const useSetup = () =>

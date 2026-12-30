@@ -17,7 +17,7 @@ const PERMISSIONS = {
   'schedule.manage': ['reception', 'doctor', 'owner'],
   'clinical.read': ['doctor'],
   'clinical.write': ['doctor'],
-  'prescriptions.print': ['reception', 'doctor'],
+  'prescriptions.print': ['reception', 'doctor', 'owner'],
   'payments.take': ['reception', 'doctor', 'owner'],
   'payments.adjust': ['owner'],
   'cash.close': ['reception', 'owner'],

@@ -7,7 +7,7 @@
  * Every rule is safe to apply to data that has the change already: additions check the
  * id, and edits apply only to the version they were made from.
  */
-import { addMinutes, type FormField, isOpen } from '@clinic/shared';
+import { addMinutes, type FormField, isOpen, type Prescription } from '@clinic/shared';
 import type { Account, Appointment, Bill, Doctor, OpenSession, Patient, PatientRecord, Visit } from '@/api/types';
 import type { Change, OfflineInputs } from './changes';
 import { phoneClock } from './phone-clock.ts';
@@ -164,13 +164,31 @@ export function showRecord(
   changes: readonly Change[],
   known: Known,
 ): PatientRecord {
-  return changes.reduce(
-    (record, change) =>
-      change.type === 'save_visit' && change.input.patientId === patientId
-        ? writeVisit(record, change.input, change.madeAt, known)
-        : record,
-    saved,
-  );
+  return changes.reduce((record, { type, input, madeAt }) => {
+    if (type === 'save_visit' && input.patientId === patientId) return writeVisit(record, input, madeAt, known);
+    if (type === 'issue_prescription' && input.patientId === patientId) return prescribe(record, input, madeAt, known);
+    return record;
+  }, saved);
+}
+
+function prescribe(
+  record: PatientRecord,
+  { id, visitId, items, advice, replacesId }: OfflineInputs['issue_prescription'],
+  madeAt: number,
+  { me, doctor }: Known,
+): PatientRecord {
+  const before = record.prescriptions.find((one) => one.visitId === visitId);
+  if ((before?.id ?? null) !== replacesId) return record;
+  const { specialty = null, registrationNo = null } = doctor(me.id) ?? {};
+  const issued: Prescription = {
+    id,
+    visitId,
+    doctor: { ...me, specialty, registrationNo },
+    issuedOn: phoneClock(madeAt).today,
+    items,
+    advice,
+  };
+  return { ...record, prescriptions: [issued, ...record.prescriptions.filter((one) => one !== before)] };
 }
 
 function writeVisit(

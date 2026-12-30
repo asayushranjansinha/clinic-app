@@ -58,7 +58,7 @@ function Refused({ change }: { change: Change }) {
   const contents = contentsOf(change);
   const page = pageOf(change);
   // Someone else's newer version is there to stay, so this has to be entered again on top of it.
-  const canRetry = !('version' in change.input);
+  const canRetry = !('version' in change.input || 'replacesId' in change.input);
   const confirmRemoval = () =>
     Alert.alert('Remove this change?', 'It was not saved at the clinic, and it cannot be brought back.', [
       { text: 'Keep it', style: 'cancel' },
@@ -94,6 +94,7 @@ function pageOf({ type, input }: Change): { label: string; href: Href } | null {
     case 'update_patient':
       return { label: 'Open patient', href: { pathname: '/patients/[id]', params: { id: input.id } } };
     case 'save_visit':
+    case 'issue_prescription':
       return { label: 'Open patient', href: { pathname: '/patients/[id]', params: { id: input.patientId } } };
     default:
       return null;

@@ -72,6 +72,8 @@ export const doctorSchema = z.object({
   id: z.string(),
   name: z.string(),
   specialty: z.string(),
+  /** Printed on prescriptions. */
+  registrationNo: z.string().nullable(),
   hours: z.array(hoursSchema),
   /** Now or still to come. */
   timeOff: z.array(timeOffSchema),

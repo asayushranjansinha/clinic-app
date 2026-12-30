@@ -11,6 +11,7 @@ import { CareSummary } from '@/clinical/care-summary';
 import { MoneySummary } from '@/money/money-summary';
 import { describePerson } from '@/patients/describe';
 import { PatientRows } from '@/patients/patient-rows';
+import { LatestPrescription } from '@/prescriptions/latest-prescription';
 import { usePermissions } from '@/session/use-session';
 import { Button } from '@/ui/button';
 import { Pending } from '@/ui/feedback';
@@ -30,6 +31,7 @@ export default function PatientScreen() {
         <>
           <Summary patient={data.patient} />
           {may('clinical.read') && <CareSummary patientId={id} canAdd={!data.patient.archived} />}
+          {may('prescriptions.print') && !may('clinical.read') && <LatestPrescription patient={data.patient} />}
           {may('schedule.manage') && <PatientVisits patientId={id} canBook={!data.patient.archived} />}
           {may('payments.take') && <MoneySummary patientId={id} />}
           {data.sameNumber.length > 0 && (

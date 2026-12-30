@@ -21,7 +21,7 @@ const TIME_OFF_FROM = `time_off t
   CROSS JOIN LATERAL (SELECT t.starts_at AT TIME ZONE ${ZONE} AS starts, t.ends_at AT TIME ZONE ${ZONE} AS ends) m
   CROSS JOIN LATERAL (SELECT m.starts, m.ends, m.starts::time = '00:00' AND m.ends::time = '00:00' AS whole_days) l`;
 
-const ACTIVE_DOCTORS = `SELECT u.id, u.name, u.specialty,
+const ACTIVE_DOCTORS = `SELECT u.id, u.name, u.specialty, u.registration_no AS "registrationNo",
     coalesce((SELECT json_agg(o ORDER BY o.weekday, o."opensAt")
               FROM (SELECT ${HOURS} FROM doctor_hours h WHERE h.doctor_id = u.id AND h.active) o), '[]') AS hours,
     coalesce((SELECT json_agg(o ORDER BY o."firstDay", o."fromTime")

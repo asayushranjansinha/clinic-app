@@ -14,6 +14,9 @@ function serverUrl(): string {
 /** Reading gives up sooner, because the phone has a saved copy to show. */
 const TIMEOUT_MS = { GET: 8_000, POST: 15_000 };
 
+/** What a proxy or a restarting server says when nothing behind it can answer. */
+const UNREACHABLE = new Set([502, 503, 504]);
+
 export const OFFLINE_MESSAGE = 'Cannot reach the clinic. Check your internet and try again.';
 
 export class ApiError extends Error {
@@ -58,6 +61,7 @@ export async function request<T>(path: string, { method = 'GET', body, accessTok
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
+    if (UNREACHABLE.has(response.status)) throw new Error('Unreachable');
     payload = await response.json();
   } catch {
     connection.set(false);

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import type { AppointmentStatus, PaymentMode, Reading, Answers } from '@clinic/shared';
+import type { Answers, AppointmentStatus, Medicine, PaymentMode, Reading } from '@clinic/shared';
 import type { PatientDetails, Slot } from '@/api/types';
 
 /** Changes that can be made without internet, with what each one carries to the server. */
@@ -31,6 +31,15 @@ export interface OfflineInputs {
     work: { treatmentId: string; workDone: string | null }[];
     finish: boolean;
   };
+  issue_prescription: {
+    id: string;
+    patientId: string;
+    visitId: string;
+    /** Empty takes back the prescription it replaces. */
+    items: Medicine[];
+    advice: string | null;
+    replacesId: string | null;
+  };
   take_payment: { id: string; patientId: string; amount: number; mode: PaymentMode; billId: string | null };
 }
 
@@ -59,6 +68,7 @@ const TYPES: Record<OfflineType, true> = {
   set_appointment_status: true,
   set_appointment_urgent: true,
   save_visit: true,
+  issue_prescription: true,
   take_payment: true,
 };
 

@@ -48,12 +48,12 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | R5 | Confirm requests from first-time patients | Planned |
 | R6 | Confirm who may see a patient's records | Planned |
 | R7 | Take full, part and advance payments | Built |
-| R8 | Bills as PDF | Planned |
+| R8 | Bills as PDF | Built |
 | R9 | Close the cash drawer | Built |
 | R10 | Tell waiting patients the doctor is running late | Planned |
 | R11 | Import the old patient list from Excel | Planned |
 | R12 | Merge two records of the same patient | **Suggested** |
-| R13 | Print bills and prescriptions | Planned |
+| R13 | Print bills and prescriptions | Built |
 | R14 | Token queue for doctors who do not use fixed times, with emergencies moved up | Built |
 
 ### Doctor
@@ -64,7 +64,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | D2 | Treatment plan with body area, cost and number of visits; optional, as many visits need none | Built |
 | D3 | Record a visit by tapping, without typing | Built |
 | D4 | Several treatments in one visit | Built |
-| D5 | Prescriptions from the doctor's own templates, as PDF | Planned |
+| D5 | Prescriptions from the doctor's own sets of medicines, as PDF | Built |
 | D6 | Upload scans, photos and reports, and share them with the patient | Planned |
 | D7 | Private notes the patient never sees | Planned |
 | D8 | Set the next visit while finishing this one | Built |
@@ -134,7 +134,6 @@ flowchart LR
   API --> Files[(Private file storage)]
   Jobs[pg-boss worker] --> PG
   Jobs --> WA[WhatsApp]
-  Jobs --> PDF[PDF maker]
   Jobs --> Backup[Encrypted off-site backup]
 ```
 
@@ -245,7 +244,7 @@ erDiagram
 | `health_readings` | Numbers worth following over time, such as weight or blood pressure | patient_id, visit_id, reading_type, reading_value, unit, recorded_at |
 | `chart_conditions` | Lasting conditions on a chart, such as a missing tooth | patient_id, chart_kind, site, condition, note, recorded_at, recorded_by, removed_at |
 | `visit_treatments` | Which treatments moved forward in a visit | visit_id, treatment_id, session_no, work_done |
-| `prescriptions` | A signed record; fixed once issued | visit_id, doctor_id, items (jsonb), issued_at, replaces_id, pdf_file_id |
+| `prescriptions` | A signed record; fixed once issued | visit_id, doctor_id, items (jsonb), advice, issued_at, replaces_id |
 | `prescription_templates` | The doctor's own saved sets | doctor_id, name, items (jsonb) |
 | `files` | Photos, scans, test reports, old records, PDFs | patient_id, visit_id, kind, storage_key, mime, bytes, sha256, uploaded_by, shared_at |
 | `invoices` | What the patient was charged | number, patient_id, lines (jsonb, each with its treatment), discount, total, issued_on, status, void_reason |
@@ -347,9 +346,9 @@ Operations that write take a short database lock, so change numbers always becom
 | Works offline | Needs a connection |
 |---|---|
 | Today's list and patient history | Signing in for the first time |
-| New patient, visit notes, visit steps | Prescriptions, voids, refunds, discounts, cash close |
-| Recording a payment | Staff and settings changes |
-| Requesting a booking (shown as "not confirmed") | Sending messages and making PDFs |
+| New patient, visit notes, prescriptions, visit steps | Voids, refunds, discounts, cash close |
+| Recording a payment; printing and sharing PDFs | Staff and settings changes |
+| Requesting a booking (shown as "not confirmed") | Sending messages, saving a set of medicines |
 
 How it works:
 
@@ -358,6 +357,11 @@ How it works:
 3. **Time:** a change is sent with how long it waited, not the phone's clock time, so a wrong clock cannot misdate a payment. The server accepts at most 30 days.
 4. **Refused changes** stay on the phone under "Needs your attention" until the person deals with them. Nothing is dropped silently.
 5. **Storage:** the phone's database is encrypted (SQLCipher), with its key in the phone's secure storage. Unsent changes belong to the person who made them and survive signing out.
+
+Printed pages:
+
+- The phone makes prescriptions and bills itself, from one template in `shared`, so they work without internet and show Indian scripts correctly. No copy is stored: a page can always be made again from the record.
+- A prescription never changes. A correction is a new one that replaces it, and taking one back is a correction without medicines.
 
 When two phones clash:
 
@@ -486,7 +490,8 @@ Each code costs money, so the server counts them before sending. All numbers are
 | `GET /v1/slots` | Free times or remaining tokens for a doctor on a day |
 | `GET /v1/appointments`, `/:id`, `GET /v1/patients/:id/appointments` | A day's visits, one visit, and a patient's visits (staff) |
 | `GET /v1/patients/:id/record` | Visit notes, readings, treatments and chart (doctors only) |
-| `GET /v1/setup` | The form, services and chart of the signed-in doctor's specialty |
+| `GET /v1/patients/:id/prescription` | The newest prescription only, to print (reception, owner, doctors) |
+| `GET /v1/setup` | The form, services and chart of the signed-in doctor's specialty, with their sets and usual medicines |
 | `GET /v1/services`, `GET /v1/clinic/settings` | The price list (staff) and the clinic's settings (owner) |
 | `GET /v1/patients/:id/account` | A patient's balance, bills, payments and agreed treatments without a bill |
 | `GET /v1/cash?date=` | A day's cash and its count (reception, owner) |
