@@ -3,7 +3,7 @@
 import { useRouter } from 'expo-router';
 import { CalendarPlus, UserPlus } from 'lucide-react-native';
 import { useState } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useDay, useDoctors } from '@/api/queries';
 import { DayBar } from '@/appointments/day-bar';
 import { DayList } from '@/appointments/day-list';
@@ -28,13 +28,7 @@ export default function Schedule() {
   const [chosenDate, setChosenDate] = useState<string | null>(null);
   const { data, error, refetch } = useDay(chosenDate);
   const doctors = useDoctors().data?.doctors ?? [];
-  const [refreshing, setRefreshing] = useState(false);
 
-  const refresh = async () => {
-    setRefreshing(true);
-    await refetch();
-    setRefreshing(false);
-  };
   const shown = data?.appointments.filter(({ doctor }) => doctorId === EVERYONE || doctor.id === doctorId);
   const params = { ...(doctorId !== EVERYONE && { doctorId }), ...(chosenDate && { date: chosenDate }) };
 
@@ -42,7 +36,7 @@ export default function Schedule() {
     <Screen
       title="Visits"
       softTitle="who is next"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
+      onRefresh={refetch}
     >
       {data && (
         <DayBar

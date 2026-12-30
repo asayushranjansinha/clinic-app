@@ -2,12 +2,12 @@
 
 import { useRouter } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
-import type { ReactElement, ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  type RefreshControlProps,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -26,12 +26,13 @@ interface ScreenProps {
   header?: ReactNode;
   /** A page opened from another one: a back button, and no tab bar to stay clear of. */
   back?: boolean;
-  refreshControl?: ReactElement<RefreshControlProps>;
+  /** Lets people pull the page down to load it again. */
+  onRefresh?: () => Promise<unknown>;
   children: ReactNode;
 }
 
 /** A scrolling page that keeps its content clear of the keyboard, the tab bar and the screen edges. */
-export function Screen({ title, softTitle, header, back = false, refreshControl, children }: ScreenProps) {
+export function Screen({ title, softTitle, header, back = false, onRefresh, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const paddingBottom = insets.bottom + (back ? space.xl : TAB_BAR_SPACE + space.lg);
   return (
@@ -42,7 +43,7 @@ export function Screen({ title, softTitle, header, back = false, refreshControl,
       style={styles.page}
     >
       <ScrollView
-        refreshControl={refreshControl}
+        {...(onRefresh && { refreshControl: <PullToRefresh onRefresh={onRefresh} /> })}
         keyboardShouldPersistTaps="handled"
         // Number pads have no key to close them, so a downward drag does.
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
@@ -56,6 +57,17 @@ export function Screen({ title, softTitle, header, back = false, refreshControl,
       </ScrollView>
     </KeyboardAvoidingView>
   );
+}
+
+/** Spins only for a pull. Updates that come by themselves must not move the page. */
+function PullToRefresh({ onRefresh, ...rest }: { onRefresh: () => Promise<unknown> }) {
+  const [isPulled, setIsPulled] = useState(false);
+  const refresh = () => {
+    setIsPulled(true);
+    void onRefresh().finally(() => setIsPulled(false));
+  };
+  // The scroll view passes its own props on, and on Android its content too.
+  return <RefreshControl {...rest} refreshing={isPulled} onRefresh={refresh} />;
 }
 
 function Heading({ title, softTitle }: { title: string; softTitle: string | undefined }) {

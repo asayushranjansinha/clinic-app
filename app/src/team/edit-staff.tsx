@@ -23,13 +23,15 @@ import { isComplete, MIN_PASSWORD, type Profile, ProfileForm } from './profile-f
 export function EditStaff({ person }: { person: StaffMember }) {
   const router = useRouter();
   const isSelf = useSession()?.user.id === person.id;
+  // The version the form was filled from. A newer one must be refused, not silently overwritten.
+  const [version] = useState(person.version);
   const { name, isOwner, isDoctor, isReception, specialty, registrationNo } = person;
   const [profile, setProfile] = useState<Profile>({ name, isOwner, isDoctor, isReception, specialty, registrationNo });
   const update = useOperation<object, HoursResult>('update_staff');
 
   const save = (active: boolean) =>
     update.mutate(
-      { id: person.id, version: person.version, active, profile },
+      { id: person.id, version, active, profile },
       {
         onSuccess: ({ outsideHours }) => {
           router.back();

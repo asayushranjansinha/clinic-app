@@ -20,6 +20,5 @@ export default function StaffMemberScreen() {
       </Screen>
     );
   }
-  // A new version means new values, so the form starts again from them.
-  return <EditStaff key={person.version} person={person} />;
+  return <EditStaff person={person} />;
 }

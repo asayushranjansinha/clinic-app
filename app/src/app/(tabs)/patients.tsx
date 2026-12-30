@@ -3,7 +3,6 @@
 import { useRouter } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { RefreshControl } from 'react-native';
 import { usePatientSearch } from '@/api/queries';
 import { PatientRows } from '@/patients/patient-rows';
 import { useSettled } from '@/patients/use-settled';
@@ -18,12 +17,12 @@ export default function Patients() {
   const router = useRouter();
   const [typed, setTyped] = useState('');
   const text = useSettled(typed.trim());
-  const { data, error, refetch, isRefetching, isPlaceholderData } = usePatientSearch(text);
+  const { data, error, refetch, isPlaceholderData } = usePatientSearch(text);
   return (
     <Screen
       title="Patients"
       softTitle="find or register"
-      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
+      onRefresh={refetch}
     >
       <Field
         label="Name or mobile number"
