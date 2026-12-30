@@ -6,6 +6,7 @@ export type ErrorCode =
   | 'wrong_credentials'
   | 'wrong_code'
   | 'not_allowed'
+  | 'terms_required'
   | 'not_found'
   | 'conflict'
   | 'too_many_requests'
@@ -17,6 +18,7 @@ const STATUS: Record<ErrorCode, number> = {
   wrong_credentials: 401,
   wrong_code: 401,
   not_allowed: 403,
+  terms_required: 403,
   not_found: 404,
   conflict: 409,
   too_many_requests: 429,

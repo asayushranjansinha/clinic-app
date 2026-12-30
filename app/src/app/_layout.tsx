@@ -13,7 +13,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ApiError } from '@/api/client';
 import { sessionStore } from '@/session/session-store';
-import { useSessionState } from '@/session/use-session';
+import { useActiveUser, useSessionState } from '@/session/use-session';
 import { colors } from '@/ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -32,6 +32,7 @@ export default function RootLayout() {
     PlusJakartaSans_600SemiBold,
   });
   const state = useSessionState();
+  const user = useActiveUser();
   const ready = (fontsReady || fontError !== null) && state.status !== 'loading';
 
   useEffect(() => void sessionStore.restore(), []);
@@ -44,13 +45,13 @@ export default function RootLayout() {
   }, [state.status]);
 
   if (!ready) return null;
-  const user = state.status === 'signedIn' ? state.session.user : null;
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Protected guard={user === null}>
+        <Stack.Screen name="legal/[kind]" />
+        <Stack.Protected guard={state.status === 'signedOut'}>
           <Stack.Screen name="staff-sign-in" />
         </Stack.Protected>
         <Stack.Protected guard={user !== null && can(user, 'staff.manage')}>

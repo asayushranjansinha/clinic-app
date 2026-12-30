@@ -5,10 +5,6 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from './text';
 import { colors, radius, space } from './theme';
 
-export function Card({ children }: { children: ReactNode }) {
-  return <View style={styles.card}>{children}</View>;
-}
-
 /** The one dark card on a screen, on top of a stack of sheets. It holds what matters most right now. */
 export function HeroCard({ children }: { children: ReactNode }) {
   return (
@@ -31,7 +27,6 @@ export function Stat({ label, value }: { label: string; value: string | number }
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.xl, gap: space.lg },
   sheet: { height: 9, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md },
   farSheet: { marginHorizontal: 34, backgroundColor: '#D2D1C8' },
   nearSheet: { marginHorizontal: 18, backgroundColor: '#BFBEB4' },

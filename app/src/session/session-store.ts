@@ -46,6 +46,14 @@ class SessionStore {
     this.#set({ status: 'signedIn', session });
   }
 
+  /** Accepts the versions this person was shown, which opens the rest of the app. */
+  async acceptTerms(documentIds: string[]): Promise<void> {
+    const body = { documentIds };
+    const { session } = await this.call<{ session: Session }>('/v1/legal/accept', { method: 'POST', body });
+    await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session));
+    this.#set({ status: 'signedIn', session });
+  }
+
   async signOut(): Promise<void> {
     // The phone forgets the session even if the server cannot be told.
     await this.call('/v1/auth/logout', { method: 'POST' }).catch(() => {});
@@ -58,8 +66,13 @@ class SessionStore {
     try {
       return await request<T>(path, { ...options, accessToken });
     } catch (error) {
-      if (!(error instanceof ApiError) || error.code !== 'signed_out') throw error;
-      return request<T>(path, { ...options, accessToken: await this.#refresh() });
+      if (!(error instanceof ApiError)) throw error;
+      if (error.code === 'signed_out') {
+        return request<T>(path, { ...options, accessToken: await this.#refresh() });
+      }
+      // A new version came out. The renewed session says so, and the app then asks for acceptance.
+      if (error.code === 'terms_required') await this.#refresh().catch(() => {});
+      throw error;
     }
   }
 

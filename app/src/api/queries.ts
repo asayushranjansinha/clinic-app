@@ -5,9 +5,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { sessionStore } from '@/session/session-store';
 import { request } from './client';
-import type { AuditEntry, Clinic, StaffMember } from './types';
+import type { AuditEntry, Clinic, LegalDocument, StaffMember } from './types';
 
 export const useClinic = () => useQuery({ queryKey: ['clinic'], queryFn: () => request<Clinic>('/v1/clinic') });
+
+export const useLegalDocuments = () =>
+  useQuery({
+    queryKey: ['legal'],
+    queryFn: async () => (await request<{ documents: LegalDocument[] }>('/v1/legal')).documents,
+  });
 
 export const useStaff = () =>
   useQuery({

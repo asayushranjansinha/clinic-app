@@ -5,7 +5,9 @@ import { useMutation } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { LogOut, Phone, Stethoscope } from 'lucide-react-native';
 import { StyleSheet } from 'react-native';
+import { useLegalDocuments } from '@/api/queries';
 import { brand } from '@/brand';
+import { LegalRows } from '@/legal/legal-rows';
 import { sessionStore } from '@/session/session-store';
 import { useSession } from '@/session/use-session';
 import { describeRoles } from '@/team/roles';
@@ -17,6 +19,7 @@ import { colors } from '@/ui/theme';
 
 export default function Account() {
   const session = useSession();
+  const legal = useLegalDocuments();
   const signOut = useMutation({ mutationFn: () => sessionStore.signOut() });
   if (!session) return null;
   const { user, audience } = session;
@@ -28,6 +31,7 @@ export default function Account() {
         <Row icon={Phone} title="Mobile number" detail={formatPhone(user.phone)} />
         {isStaff && <Row icon={Stethoscope} title="Role" detail={describeRoles(user)} />}
       </List>
+      {legal.data && <LegalRows documents={legal.data} />}
       <List>
         <Row
           icon={LogOut}

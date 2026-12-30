@@ -9,6 +9,7 @@ import { Sessions } from './auth/sessions.ts';
 import type { Config } from './config.ts';
 import type { Pool } from './db.ts';
 import { AppError } from './errors.ts';
+import { legalRoutes } from './legal-routes.ts';
 import { guardSessions } from './session-guard.ts';
 import { staffRoutes } from './staff-routes.ts';
 
@@ -67,6 +68,7 @@ export async function buildApp({ config, pool, sendCode }: AppDeps): Promise<Fas
   });
 
   authRoutes(app, { pool, sessions, codes });
+  legalRoutes(app, pool, sessions);
   staffRoutes(app, pool);
 
   const cleanup = setInterval(() => codes.deleteOld().catch((error) => app.log.error(error)), 24 * 60 * 60 * 1000);

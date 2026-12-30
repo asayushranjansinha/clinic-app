@@ -19,6 +19,8 @@ export interface Session {
   deviceId: string;
   audience: Audience;
   user: SessionUser;
+  /** True until this person accepts the current terms and privacy policy. */
+  termsPending: boolean;
 }
 
 export interface Tokens {
@@ -41,10 +43,13 @@ interface DeviceRow {
   is_owner: boolean;
   is_doctor: boolean;
   is_reception: boolean;
+  terms_pending: boolean;
 }
 
 const ACTIVE_DEVICE = `
-  SELECT d.id, d.audience, d.user_id, u.name, u.phone, u.specialty, u.is_owner, u.is_doctor, u.is_reception
+  SELECT d.id, d.audience, d.user_id, u.name, u.phone, u.specialty, u.is_owner, u.is_doctor, u.is_reception,
+         EXISTS (SELECT 1 FROM current_legal_documents c WHERE NOT EXISTS (
+           SELECT 1 FROM legal_acceptances a WHERE a.user_id = u.id AND a.document_id = c.id)) AS terms_pending
   FROM devices d JOIN users u ON u.id = d.user_id
   WHERE d.id = $1 AND d.revoked_at IS NULL AND d.expires_at > now() AND u.active`;
 
@@ -68,7 +73,7 @@ export class Sessions {
       );
       await tx.query('UPDATE users SET last_login_at = now() WHERE id = $1', [userId]);
     });
-    const session = await this.#load(this.#pool, deviceId);
+    const session = await this.load(deviceId);
     return { session, tokens: await this.#tokens(deviceId, secret) };
   }
 
@@ -120,6 +125,10 @@ export class Sessions {
       throw signedOut();
     }
     if (!deviceId) throw signedOut();
+    return this.load(deviceId);
+  }
+
+  load(deviceId: string): Promise<Session> {
     return this.#load(this.#pool, deviceId);
   }
 
@@ -138,6 +147,7 @@ export class Sessions {
       deviceId: row.id,
       audience: row.audience,
       user: { id: row.user_id, name: row.name, phone: row.phone, specialty: row.specialty, ...roles },
+      termsPending: row.terms_pending,
     };
   }
 

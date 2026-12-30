@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { brand } from '@/brand';
-import { Card } from '@/ui/card';
 import { Text } from '@/ui/text';
 import { colors, radius, space } from '@/ui/theme';
 
@@ -15,7 +14,7 @@ interface SignInFrameProps {
   footer: ReactNode;
 }
 
-/** The clinic's name, a large two-tone heading and the form on a card. */
+/** The clinic's name, a large two-tone heading and the form, straight on the page. */
 export function SignInFrame({ heading, softHeading, children, footer }: SignInFrameProps) {
   const insets = useSafeAreaInsets();
   return (
@@ -36,7 +35,7 @@ export function SignInFrame({ heading, softHeading, children, footer }: SignInFr
           {heading}
           <Text variant="display" color={colors.soft}>{`\n${softHeading}`}</Text>
         </Text>
-        <Card>{children}</Card>
+        <View style={styles.form}>{children}</View>
         <View style={styles.footer}>{footer}</View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -57,5 +56,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
+  form: { gap: space.lg, marginTop: space.sm },
   footer: { marginTop: 'auto' },
 });

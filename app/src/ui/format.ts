@@ -12,3 +12,10 @@ const moment = new Intl.DateTimeFormat('en-IN', {
 export function formatMoment(iso: string): string {
   return moment.format(new Date(iso));
 }
+
+const day = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** For example "31 December 2026". */
+export function formatDay(iso: string): string {
+  return day.format(new Date(iso));
+}

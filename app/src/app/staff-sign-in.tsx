@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { request } from '@/api/client';
 import type { StaffLoginReply } from '@/api/types';
+import { LegalLinks } from '@/legal/legal-links';
 import { CodeStep } from '@/session/code-step';
 import { deviceName } from '@/session/device-name';
 import { sessionStore } from '@/session/session-store';
@@ -43,9 +44,12 @@ export default function StaffSignIn() {
       heading={needsCode ? 'One more step' : 'Welcome back,'}
       softHeading={needsCode ? 'to keep records safe' : 'sign in to work'}
       footer={
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.link}>
-          <Text variant="label">I am a patient</Text>
-        </Pressable>
+        <>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.link}>
+            <Text variant="label">I am a patient</Text>
+          </Pressable>
+          <LegalLinks />
+        </>
       }
     >
       {needsCode && phone ? (

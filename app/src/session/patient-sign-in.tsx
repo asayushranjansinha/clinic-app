@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { request } from '@/api/client';
 import type { CodeSent, SignedIn } from '@/api/types';
+import { LegalLinks } from '@/legal/legal-links';
 import { CodeStep } from '@/session/code-step';
 import { deviceName } from '@/session/device-name';
 import { sessionStore } from '@/session/session-store';
@@ -35,9 +36,12 @@ export function PatientSignIn() {
       heading={code.data ? 'Check your' : 'Your clinic,'}
       softHeading={code.data ? 'messages' : 'in your pocket'}
       footer={
-        <Link href="/staff-sign-in" style={styles.link}>
-          <Text variant="label">I work at this clinic</Text>
-        </Link>
+        <>
+          <Link href="/staff-sign-in" style={styles.link}>
+            <Text variant="label">I work at this clinic</Text>
+          </Link>
+          <LegalLinks />
+        </>
       }
     >
       {code.data && phone ? (

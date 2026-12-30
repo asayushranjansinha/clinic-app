@@ -2,6 +2,7 @@
 
 import { PatientHome } from '@/home/patient-home';
 import { StaffHome } from '@/home/staff-home';
+import { AcceptTerms } from '@/legal/accept-terms';
 import { PatientSignIn } from '@/session/patient-sign-in';
 import { useSession } from '@/session/use-session';
 
@@ -12,5 +13,6 @@ import { useSession } from '@/session/use-session';
 export default function Index() {
   const session = useSession();
   if (!session) return <PatientSignIn />;
+  if (session.termsPending) return <AcceptTerms />;
   return session.audience === 'staff' ? <StaffHome /> : <PatientHome />;
 }

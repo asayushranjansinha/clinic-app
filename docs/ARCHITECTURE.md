@@ -102,6 +102,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | A3 | Face ID or fingerprint lock (staff) | Planned |
 | A4 | Encrypted backups with tested restore | Planned |
 | A5 | Tablet layout for the reception desk | **Suggested** |
+| A6 | Read the terms of use and privacy policy at any time, accept them at first sign in, and again when a new version comes out | Planned |
 
 ### Not planned
 
@@ -176,6 +177,8 @@ Rules that apply to every table:
 ```mermaid
 erDiagram
   USERS ||--o{ DEVICES : "signs in on"
+  USERS ||--o{ LEGAL_ACCEPTANCES : accepts
+  LEGAL_DOCUMENTS ||--o{ LEGAL_ACCEPTANCES : "accepted in"
   USERS ||--o{ DOCTOR_HOURS : "works"
   USERS ||--o{ TIME_OFF : takes
   USERS ||--o{ PATIENTS : "sees records of"
@@ -199,7 +202,7 @@ erDiagram
   INVOICES ||--o{ PAYMENTS : "settled by"
 ```
 
-### The 25 tables
+### The 27 tables
 
 | Table | Why it exists | Main columns |
 |---|---|---|
@@ -226,6 +229,8 @@ erDiagram
 | `cash_closes` | The daily drawer count | day, expected, counted, closed_by, note |
 | `follow_ups` | Calls made, snoozes, "not returning" | patient_id, treatment_id, action, note, snooze_until, user_id, at |
 | `messages` | WhatsApp messages and their delivery | patient_id, kind, body, file_id, status, provider_id, error, attempts, sent_by |
+| `legal_documents` | Every version of the terms and privacy policy | kind (terms or privacy), version, title, body, published_at |
+| `legal_acceptances` | Who accepted which version, when and on which phone | user_id, document_id, device_id, accepted_at |
 | `operations` | Stops a retry from saving twice | id, user_id, device_id, type, result, at |
 | `audit_log` | Who changed what; also tells phones what is new | seq, user_id, device_id, action, entity, entity_id, before, after, at |
 
@@ -290,9 +295,10 @@ Primary keys are indexed automatically. These are added because a specific scree
 | `follow_ups` | (patient_id, at desc) | Last contact |
 | `messages` | (patient_id, created_at desc) | Message history |
 | `messages` | (created_at) where queued | The next message to send |
+| `legal_documents` | unique (kind, version) | One of each version; finds the newest |
 | `audit_log` | (entity, entity_id) | History of one record |
 
-`operations.id`, `cash_closes.day` and `audit_log.seq` are primary keys, so retry checks, one close per day and phone syncing need nothing extra.
+`legal_acceptances` (user_id, document_id), `operations.id`, `cash_closes.day` and `audit_log.seq` are primary keys, so accepting a version once, retry checks, one close per day and phone syncing need nothing extra.
 
 ## 3. How a change is saved
 
@@ -339,6 +345,18 @@ When two phones clash:
 | Manage staff, prices and settings | No | No | Yes |
 
 The server enforces this table. A phone is never sent data its user may not see, so hiding a button is not the protection.
+
+### Terms of use and privacy policy
+
+1. Both documents can be read before signing in, and later from Profile.
+2. After signing in, a person who has not accepted the current versions sees one screen: read, then **Accept and continue** or **Sign out**. This covers patients and staff, on their first sign in and after every new version.
+3. The server saves the person, the exact version, the time and the phone.
+
+- **The server enforces it.** Until the current versions are accepted, every private request is refused except accepting, checking the session and signing out.
+- **A published version never changes.** New wording is a new row with the next version number, added by a migration, so the text is reviewed like code and reaches every clinic in the same way. It can be given a future publishing date.
+- **Nothing is accepted unseen.** The app sends the ids of the versions it showed. If a newer one came out meanwhile, the server refuses and the app shows the new text.
+- The app's database user can add an acceptance but cannot change or remove one, and cannot edit a document.
+- Version 1 is sample text. The final wording needs a lawyer before launch (step 10).
 
 ## 6. The patient side
 
@@ -410,6 +428,7 @@ Each code costs money, so the server counts them before sending. All numbers are
 | Route | Purpose |
 |---|---|
 | `POST /v1/auth/login`, `/refresh`, `/logout` | Sessions |
+| `GET /v1/legal`, `POST /v1/legal/accept` | Read the current terms and privacy policy (public), and accept them |
 | `POST /v1/operations` | Send one or more queued changes |
 | `GET /v1/sync?after=<seq>` | Fetch what is new |
 | `GET /v1/live` | WebSocket signal only, no patient data |
@@ -428,6 +447,7 @@ Each code costs money, so the server counts them before sending. All numbers are
 - Encrypted disk, encrypted backups, encrypted copy on the phone.
 - Private files, opened only through the server. File type and size are checked.
 - Secrets live in the server's environment, never in the app or the code.
+- Acceptances of the terms are kept as proof and cannot be edited by the server.
 - Logs never contain names, phone numbers or clinical text.
 - Nightly backup plus continuous log shipping, with a restore test for every clinic.
 
@@ -441,7 +461,7 @@ Every step is reviewed before the next one starts. "Done when" is checked on a r
 |---|---|---|---|
 | 0. Review | This document agreed; suggested features accepted or dropped | All | You approve it in writing |
 | 1. Screen design | Every staff and patient screen as pictures, no code | All | You approve the look and the flow |
-| 2. Foundation | Project setup, all 25 tables, migrations, staff logins, roles, audit log | O5, O7, A1 | Each role is refused everything the role table forbids |
+| 2. Foundation | Project setup, all 27 tables, migrations, staff logins, roles, audit log, versioned terms | O5, O7, A1, A6 | Each role is refused everything the role table forbids |
 | 3. Clinic day | Patients, specialty setups, doctor hours, times and tokens, appointments, visit forms, health readings, treatments | R1-R4, R14, D1-D4, D8-D10, D13, D14, O12 | Two people booking the same time or token at once never both get it, and one day runs correctly in all three setups |
 | 4. Money | Invoices, payments, advances, refunds, cash close | R7, R9, O3, O4, O6 | Balances stay correct through part payments, cancellations and refunds |
 | 5. Staff app | Staff screens on the real backend, offline saving and syncing, app lock | A2, A3 | A full clinic day with the internet cut loses and repeats nothing |
@@ -449,6 +469,6 @@ Every step is reviewed before the next one starts. "Done when" is checked on a r
 | 7. Patient app | Sign in, family, booking, records, bills, uploads | P1-P8, P10, P12, P13, P16, P19, R5, R6 | One patient can never reach another patient's data |
 | 8. Bringing patients back | Recovery list, follow-ups, reminders, running-late updates | O1, O2, P11, R10 | Each lost patient appears once, for the right reason |
 | 9. Outside services | WhatsApp, push notifications, online payment | P9 | Real test messages and a test payment arrive; retries never repeat them |
-| 10. Going live | Server setup script, one-command updates for every clinic, patient import from Excel, backups, monitoring, branded builds | A1, A4, R11 | Every screen works on Android, a new clinic is set up by script and a backup restores fully |
+| 10. Going live | Final terms and privacy policy, server setup script, one-command updates for every clinic, patient import from Excel, backups, monitoring, branded builds | A1, A4, R11 | Every screen works on Android, a new clinic is set up by script and a backup restores fully |
 
 Order: 2 to 4 come first because every screen depends on them. Step 7 follows step 6 because patients can only see what staff have recorded.

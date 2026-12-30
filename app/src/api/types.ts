@@ -6,6 +6,8 @@ export interface Session {
   deviceId: string;
   audience: 'staff' | 'patient';
   user: Roles & { id: string; name: string; phone: string; specialty: string | null };
+  /** True until this person accepts the current terms and privacy policy. */
+  termsPending: boolean;
 }
 
 export interface Tokens {
@@ -29,6 +31,16 @@ export interface Clinic {
   phone: string;
   address: string;
   specialties: string[];
+}
+
+export interface LegalDocument {
+  id: string;
+  kind: 'terms' | 'privacy';
+  version: number;
+  title: string;
+  /** Paragraphs split by blank lines; a line starting with "## " is a heading. */
+  body: string;
+  publishedAt: string;
 }
 
 export interface StaffMember extends Roles {

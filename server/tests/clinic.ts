@@ -25,7 +25,9 @@ export interface TestClinic {
   sent: { phone: string; code: string }[];
   addUser(phone: string, roles?: Partial<Roles>): Promise<string>;
   call(method: 'GET' | 'POST', url: string, options?: { token?: string; body?: unknown; ip?: string }): Promise<Reply>;
+  /** Signs staff in and accepts the current terms, as the app does. */
   signIn(phone: string): Promise<Tokens>;
+  acceptTerms(token: string): Promise<Reply>;
   close(): Promise<void>;
 }
 
@@ -70,11 +72,18 @@ export async function createClinic(): Promise<TestClinic> {
     return { status: response.statusCode, body: response.json() };
   };
 
+  const acceptTerms: TestClinic['acceptTerms'] = async (token) => {
+    const { documents } = (await call('GET', '/v1/legal')).body;
+    const documentIds = documents.map((document: { id: string }) => document.id);
+    return call('POST', '/v1/legal/accept', { token, body: { documentIds } });
+  };
+
   return {
     app,
     pool,
     sent,
     call,
+    acceptTerms,
     async addUser(phone, roles = {}) {
       const id = uuidv7();
       const staff = roles.isOwner || roles.isDoctor || roles.isReception;
@@ -99,6 +108,7 @@ export async function createClinic(): Promise<TestClinic> {
         reply = await call('POST', '/v1/auth/login', { body: { ...body, code: sent.at(-1)!.code } });
       }
       if (reply.status !== 200) throw new Error(`Sign in failed: ${JSON.stringify(reply.body)}`);
+      await acceptTerms(reply.body.tokens.accessToken);
       return reply.body.tokens;
     },
     async close() {
