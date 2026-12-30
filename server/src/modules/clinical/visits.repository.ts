@@ -33,23 +33,23 @@ export async function lockVisit(tx: Queryable, id: string): Promise<Visit | null
 
 export async function insertVisit(
   tx: Queryable,
-  visit: { id: string; patientId: string; doctorId: string; appointmentId: string | null; formId: string | null },
+  visit: { id: string; patientId: string; doctorId: string; appointmentId: string | null; formId: string | null; at: Date },
 ): Promise<void> {
   await tx.query(
     `INSERT INTO visits (id, patient_id, doctor_id, appointment_id, form_template_id, started_at, version)
-     VALUES ($1, $2, $3, $4, $5, now(), 0)`,
-    [visit.id, visit.patientId, visit.doctorId, visit.appointmentId, visit.formId],
+     VALUES ($1, $2, $3, $4, $5, $6, 0)`,
+    [visit.id, visit.patientId, visit.doctorId, visit.appointmentId, visit.formId, visit.at],
   );
 }
 
 /** Replaces everything the doctor can write. A finished visit stays finished. */
-export async function writeVisit(tx: Queryable, input: SaveVisitInput): Promise<Visit> {
+export async function writeVisit(tx: Queryable, input: SaveVisitInput, at: Date): Promise<Visit> {
   await tx.query(
     `UPDATE visits SET form_answers = $2, notes = $3, patient_summary = $4, return_by = $5,
-            finished_at = CASE WHEN $6 THEN coalesce(finished_at, now()) ELSE finished_at END,
+            finished_at = CASE WHEN $6 THEN coalesce(finished_at, $7) ELSE finished_at END,
             version = version + 1, updated_at = now()
      WHERE id = $1`,
-    [input.id, JSON.stringify(input.answers), input.notes, input.patientSummary, input.returnBy, input.finish],
+    [input.id, JSON.stringify(input.answers), input.notes, input.patientSummary, input.returnBy, input.finish, at],
   );
   await replaceReadings(tx, input.id, input.readings);
   await replaceWork(tx, input.id, input.work);

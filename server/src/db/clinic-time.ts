@@ -12,11 +12,12 @@ export interface ClinicNow {
   time: string;
 }
 
-/** The date and time on the clinic's wall, whatever the server's timezone. */
-export async function clinicNow(db: Queryable): Promise<ClinicNow> {
+/** The date and time on the clinic's wall, whatever the server's timezone. Now, or at the moment given. */
+export async function clinicNow(db: Queryable, at: Date | null = null): Promise<ClinicNow> {
   const { rows } = await db.query<ClinicNow>(
     `SELECT to_char(moment, 'YYYY-MM-DD') AS today, to_char(moment, 'HH24:MI') AS time
-     FROM (SELECT now() AT TIME ZONE ${ZONE} AS moment) clock`,
+     FROM (SELECT coalesce($1, now()) AT TIME ZONE ${ZONE} AS moment) clock`,
+    [at],
   );
   return rows[0]!;
 }

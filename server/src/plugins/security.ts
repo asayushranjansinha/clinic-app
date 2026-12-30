@@ -15,7 +15,8 @@ export const security = fp(
           ? false
           : { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
     });
-    await app.register(rateLimit, { max: 300, timeWindow: '1 minute' });
+    // Every phone in the clinic shares one Wi-Fi address, so this has to fit all of them together.
+    await app.register(rateLimit, { max: 1500, timeWindow: '1 minute' });
   },
   { name: 'security' },
 );

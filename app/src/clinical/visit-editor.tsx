@@ -10,7 +10,7 @@ import { describePerson } from '@/patients/describe';
 import { useSession } from '@/session/use-session';
 import { Avatar } from '@/ui/avatar';
 import { Button } from '@/ui/button';
-import { ErrorNote } from '@/ui/feedback';
+import { ErrorNote, NotSaved } from '@/ui/feedback';
 import { Field } from '@/ui/field';
 import { List, Row } from '@/ui/list';
 import { useLeaveGuard } from '@/ui/use-leave-guard';
@@ -78,6 +78,7 @@ export function VisitEditor({ patient, record, setup, appointmentId, visit: late
           <Row icon={TriangleAlert} tone="danger" title={`Allergic to ${patient.allergies.join(', ')}`} />
         )}
       </List>
+      {record.incomplete && <NotSaved what="Earlier notes and treatments are" />}
       {workable.length > 0 && <WorkPicker treatments={workable} work={draft.work} onChange={chooseWork} />}
       <FormFields fields={fields} draft={draft} today={today} onChange={change} />
       <Field

@@ -10,7 +10,8 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ApiError } from '@/api/client';
+import { Sync } from '@/offline/sync';
+import { AppLock } from '@/session/app-lock';
 import { sessionStore } from '@/session/session-store';
 import { usePermissions, useSessionState } from '@/session/use-session';
 import { colors } from '@/ui/theme';
@@ -19,8 +20,8 @@ void SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    // The server's refusals will not change on a retry; a lost connection might.
-    queries: { retry: (count, error) => error instanceof ApiError && error.code === 'offline' && count < 2 },
+    // A refusal will not change on a retry, and a lost connection is watched for elsewhere.
+    queries: { retry: false },
   },
 });
 
@@ -44,66 +45,71 @@ export default function RootLayout() {
   }, [state.status]);
 
   if (!ready) return null;
+  const isStaff = state.status === 'signedIn' && state.session.audience === 'staff';
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="legal/[kind]" />
-        <Stack.Protected guard={state.status === 'signedOut'}>
-          <Stack.Screen name="staff-sign-in" />
-        </Stack.Protected>
-        <Stack.Protected guard={may('patients.manage')}>
-          <Stack.Screen name="patients/new" />
-          <Stack.Screen name="patients/[id]/index" />
-          <Stack.Screen name="patients/[id]/edit" />
-        </Stack.Protected>
-        <Stack.Protected guard={may('clinical.read')}>
-          <Stack.Screen name="patients/[id]/chart" />
-          <Stack.Screen name="patients/[id]/readings/[name]" />
-          <Stack.Screen name="patients/[id]/treatments/new" />
-          <Stack.Screen name="patients/[id]/treatments/[treatmentId]" />
-          <Stack.Screen name="patients/[id]/visits/write" />
-          <Stack.Screen name="patients/[id]/visits/[visitId]" />
-        </Stack.Protected>
-        <Stack.Protected guard={may('schedule.manage')}>
-          <Stack.Screen name="appointments/new" />
-          <Stack.Screen name="appointments/[id]/index" />
-          <Stack.Screen name="appointments/[id]/move" />
-          <Stack.Screen name="doctors/[id]/index" />
-          <Stack.Screen name="doctors/[id]/hours" />
-          <Stack.Screen name="doctors/[id]/time-off" />
-        </Stack.Protected>
-        <Stack.Protected guard={may('staff.manage')}>
-          <Stack.Screen name="team/[id]" />
-        </Stack.Protected>
-        <Stack.Protected guard={may('payments.take')}>
-          <Stack.Screen name="patients/[id]/money/index" />
-          <Stack.Screen name="patients/[id]/money/pay" />
-          <Stack.Screen name="patients/[id]/money/bills/new" />
-          <Stack.Screen name="patients/[id]/money/bills/[billId]" />
-          <Stack.Screen name="patients/[id]/money/receipts/[receiptId]" />
-        </Stack.Protected>
-        <Stack.Protected guard={may('payments.adjust')}>
-          <Stack.Screen name="patients/[id]/money/give-back" />
-        </Stack.Protected>
-        <Stack.Protected guard={may('cash.close')}>
-          <Stack.Screen name="money/cash" />
-        </Stack.Protected>
-        <Stack.Protected guard={may('reports.view')}>
-          <Stack.Screen name="money/day" />
-        </Stack.Protected>
-        <Stack.Protected guard={may('settings.manage')}>
-          <Stack.Screen name="clinic/index" />
-          <Stack.Screen name="clinic/details" />
-          <Stack.Screen name="clinic/specialties" />
-          <Stack.Screen name="clinic/services/index" />
-          <Stack.Screen name="clinic/services/[id]" />
-        </Stack.Protected>
-        <Stack.Protected guard={may('audit.view')}>
-          <Stack.Screen name="activity" />
-        </Stack.Protected>
-      </Stack>
+      {state.status === 'signedIn' && <Sync key={state.session.user.id} />}
+      <AppLock enabled={isStaff}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="legal/[kind]" />
+          <Stack.Protected guard={state.status === 'signedOut'}>
+            <Stack.Screen name="staff-sign-in" />
+          </Stack.Protected>
+          <Stack.Protected guard={may('patients.manage')}>
+            <Stack.Screen name="patients/new" />
+            <Stack.Screen name="patients/[id]/index" />
+            <Stack.Screen name="patients/[id]/edit" />
+          </Stack.Protected>
+          <Stack.Protected guard={may('clinical.read')}>
+            <Stack.Screen name="patients/[id]/chart" />
+            <Stack.Screen name="patients/[id]/readings/[name]" />
+            <Stack.Screen name="patients/[id]/treatments/new" />
+            <Stack.Screen name="patients/[id]/treatments/[treatmentId]" />
+            <Stack.Screen name="patients/[id]/visits/write" />
+            <Stack.Screen name="patients/[id]/visits/[visitId]" />
+          </Stack.Protected>
+          <Stack.Protected guard={may('schedule.manage')}>
+            <Stack.Screen name="unsent" />
+            <Stack.Screen name="appointments/new" />
+            <Stack.Screen name="appointments/[id]/index" />
+            <Stack.Screen name="appointments/[id]/move" />
+            <Stack.Screen name="doctors/[id]/index" />
+            <Stack.Screen name="doctors/[id]/hours" />
+            <Stack.Screen name="doctors/[id]/time-off" />
+          </Stack.Protected>
+          <Stack.Protected guard={may('staff.manage')}>
+            <Stack.Screen name="team/[id]" />
+          </Stack.Protected>
+          <Stack.Protected guard={may('payments.take')}>
+            <Stack.Screen name="patients/[id]/money/index" />
+            <Stack.Screen name="patients/[id]/money/pay" />
+            <Stack.Screen name="patients/[id]/money/bills/new" />
+            <Stack.Screen name="patients/[id]/money/bills/[billId]" />
+            <Stack.Screen name="patients/[id]/money/receipts/[receiptId]" />
+          </Stack.Protected>
+          <Stack.Protected guard={may('payments.adjust')}>
+            <Stack.Screen name="patients/[id]/money/give-back" />
+          </Stack.Protected>
+          <Stack.Protected guard={may('cash.close')}>
+            <Stack.Screen name="money/cash" />
+          </Stack.Protected>
+          <Stack.Protected guard={may('reports.view')}>
+            <Stack.Screen name="money/day" />
+          </Stack.Protected>
+          <Stack.Protected guard={may('settings.manage')}>
+            <Stack.Screen name="clinic/index" />
+            <Stack.Screen name="clinic/details" />
+            <Stack.Screen name="clinic/specialties" />
+            <Stack.Screen name="clinic/services/index" />
+            <Stack.Screen name="clinic/services/[id]" />
+          </Stack.Protected>
+          <Stack.Protected guard={may('audit.view')}>
+            <Stack.Screen name="activity" />
+          </Stack.Protected>
+        </Stack>
+      </AppLock>
     </QueryClientProvider>
   );
 }

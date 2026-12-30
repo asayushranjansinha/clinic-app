@@ -10,7 +10,7 @@ import { DayList } from '@/appointments/day-list';
 import { useSession } from '@/session/use-session';
 import { Button } from '@/ui/button';
 import { FilterBar } from '@/ui/choice';
-import { Pending } from '@/ui/feedback';
+import { NotSaved, Pending } from '@/ui/feedback';
 import { Screen } from '@/ui/screen';
 import { Text } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
@@ -77,11 +77,12 @@ export default function Schedule() {
           onSelect={setDoctorId}
         />
       )}
+      {data?.incomplete && <NotSaved what="Visits on this day are" />}
       {data && shown ? (
         shown.length > 0 ? (
           <DayList appointments={shown} today={data.today} showDoctor={doctorId === EVERYONE} />
         ) : (
-          <Text color={colors.muted}>No visits on this day yet.</Text>
+          !data.incomplete && <Text color={colors.muted}>No visits on this day yet.</Text>
         )
       ) : (
         <Pending error={error} onRetry={() => void refetch()} />

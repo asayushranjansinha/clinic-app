@@ -6,12 +6,12 @@ import { StyleSheet, View } from 'react-native';
 import { usePatientVisits } from '@/api/queries';
 import { Button } from '@/ui/button';
 import { Chip } from '@/ui/chip';
-import { Pending } from '@/ui/feedback';
+import { NotSaved, Pending } from '@/ui/feedback';
 import { formatDate } from '@/ui/format';
 import { List, Row } from '@/ui/list';
 import { Text } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
-import { describePlace, STATUS } from './describe';
+import { describePlace, describeStatus } from './describe';
 
 /** A patient's visits, the latest first, and the way to book another. */
 export function PatientVisits({ patientId, canBook }: { patientId: string; canBook: boolean }) {
@@ -21,7 +21,8 @@ export function PatientVisits({ patientId, canBook }: { patientId: string; canBo
     <View style={styles.section}>
       <Text variant="heading">Appointments</Text>
       {!data && <Pending error={error} onRetry={() => void refetch()} />}
-      {data?.appointments.length === 0 && <Text color={colors.muted}>None yet.</Text>}
+      {data?.incomplete && <NotSaved what="Earlier visits are" />}
+      {data?.appointments.length === 0 && !data.incomplete && <Text color={colors.muted}>None yet.</Text>}
       {data && data.appointments.length > 0 && (
         <List>
           {data.appointments.map((visit) => (
@@ -29,7 +30,7 @@ export function PatientVisits({ patientId, canBook }: { patientId: string; canBo
               key={visit.id}
               title={`${formatDate(visit.date, data.today)}, ${describePlace(visit)}`}
               detail={[visit.doctor.name, visit.reason].filter(Boolean).join(' · ')}
-              trailing={<Chip label={STATUS[visit.status]} tone="neutral" />}
+              trailing={<Chip label={describeStatus(visit)} tone="neutral" />}
               onPress={() => router.push({ pathname: '/appointments/[id]', params: { id: visit.id } })}
             />
           ))}

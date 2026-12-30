@@ -8,7 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import { useRecord, useSetup } from '@/api/queries';
 import { Button } from '@/ui/button';
 import { Chip } from '@/ui/chip';
-import { Pending } from '@/ui/feedback';
+import { NotSaved, Pending } from '@/ui/feedback';
 import { formatDate } from '@/ui/format';
 import { List, Row } from '@/ui/list';
 import { Text } from '@/ui/text';
@@ -24,13 +24,14 @@ export function CareSummary({ patientId, canAdd }: { patientId: string; canAdd: 
     const retry = () => void Promise.all([record.refetch(), setup.refetch()]);
     return <Pending error={record.error ?? setup.error} onRetry={retry} />;
   }
-  const { today, visits, treatments, conditions } = record.data;
+  const { today, visits, treatments, conditions, incomplete } = record.data;
   const readings = READING_NAMES.map((name) => ({ name, history: readingHistory(name, visits) })).filter(
     ({ history }) => history.length > 0,
   );
   const params = { id: patientId };
   return (
     <>
+      {incomplete && <NotSaved what="Earlier notes and treatments are" />}
       <Section title="Treatments" isEmpty={treatments.length === 0}>
         {treatments.map((treatment) => (
           <Row

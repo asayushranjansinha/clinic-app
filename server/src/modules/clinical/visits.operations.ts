@@ -21,22 +21,22 @@ import * as visits from './visits.repository.ts';
 export const saveVisit = operation({
   permission: 'clinical.write',
   input: saveVisitInput,
-  async run({ tx, session, audit }, input) {
+  async run({ tx, session, at, audit }, input) {
     const before = (await visits.lockVisit(tx, input.id)) ?? null;
     if (before) refuseUnlessOwn(before, input, session);
-    const fields = before ? before.fields : await startVisit(tx, session, input);
+    const fields = before ? before.fields : await startVisit(tx, session, input, at);
 
     const wrong = findWrongAnswer(fields, input.answers);
     if (wrong) throw new AppError('invalid_input', `Please check the answer to "${wrong}".`);
     checkReadings(fields, input.readings);
     await checkWork(tx, session, input, before);
-    const { today } = await clinicNow(tx);
+    const { today } = await clinicNow(tx, at);
     if (input.returnBy && input.returnBy <= today && input.returnBy !== before?.returnBy) {
       throw new AppError('invalid_input', 'The day to come back has to be after today.');
     }
 
-    const after = await visits.writeVisit(tx, input);
-    if (input.appointmentId) await moveAppointment(tx, input.appointmentId, after.finished);
+    const after = await visits.writeVisit(tx, input, at);
+    if (input.appointmentId) await moveAppointment(tx, input.appointmentId, { finished: after.finished, at });
     const action = !before?.finished && after.finished ? 'visit.finished' : before ? 'visit.updated' : 'visit.started';
     await audit({
       action,
@@ -54,7 +54,7 @@ function refuseUnlessOwn(visit: Visit, input: SaveVisitInput, session: Session):
     throw new AppError('not_allowed', `Only ${visit.doctor.name} can change these notes.`);
   }
   if (visit.version !== input.version) {
-    throw new AppError('conflict', 'These notes were changed on another phone. Go back and open them again.');
+    throw new AppError('conflict', 'These notes were changed on another phone. Open them again to see what is new.');
   }
   if (visit.patientId !== input.patientId || visit.appointmentId !== input.appointmentId) {
     throw new AppError('invalid_input', 'These notes belong to another visit.');
@@ -62,7 +62,7 @@ function refuseUnlessOwn(visit: Visit, input: SaveVisitInput, session: Session):
 }
 
 /** Creates the visit and returns the questions of the doctor's specialty. */
-async function startVisit(tx: Queryable, session: Session, input: SaveVisitInput): Promise<FormField[]> {
+async function startVisit(tx: Queryable, session: Session, input: SaveVisitInput, at: Date): Promise<FormField[]> {
   const { patientId, appointmentId } = input;
   if (input.version !== 0) throw new AppError('not_found', 'We could not find these notes.');
   const patient = await findPatient(tx, patientId);
@@ -70,7 +70,7 @@ async function startVisit(tx: Queryable, session: Session, input: SaveVisitInput
   if (patient.archived) throw new AppError('conflict', 'This patient was removed from the list. Add them back first.');
   if (appointmentId) {
     const appointment = await lockAppointment(tx, appointmentId);
-    const { today } = await clinicNow(tx);
+    const { today } = await clinicNow(tx, at);
     if (!appointment || appointment.patient.id !== patientId) {
       throw new AppError('not_found', 'We could not find that visit.');
     }
@@ -87,10 +87,11 @@ async function startVisit(tx: Queryable, session: Session, input: SaveVisitInput
       doctorId: session.user.id,
       appointmentId,
       formId: form?.id ?? null,
+      at,
     });
   } catch (error) {
     if (violates(error, 'visits_appointment_id_key')) {
-      throw new AppError('conflict', 'Someone already started notes for this visit. Go back and open them.');
+      throw new AppError('conflict', 'Someone already started notes for this visit. Open those to continue.');
     }
     throw error;
   }
@@ -139,10 +140,10 @@ async function checkWork(
 }
 
 /** Keeps the day's list in step with what the doctor is doing. */
-async function moveAppointment(tx: Queryable, id: string, finished: boolean): Promise<void> {
+async function moveAppointment(tx: Queryable, id: string, { finished, at }: { finished: boolean; at: Date }): Promise<void> {
   const { status } = (await lockAppointment(tx, id))!;
-  if (finished && status !== 'done') await setStatus(tx, id, 'done');
-  if (!finished && (status === 'booked' || status === 'arrived')) await setStatus(tx, id, 'with_doctor');
+  if (finished && status !== 'done') await setStatus(tx, id, 'done', at);
+  if (!finished && (status === 'booked' || status === 'arrived')) await setStatus(tx, id, 'with_doctor', at);
 }
 
 /** What the log keeps. The questions are left out, as the form itself never changes. */

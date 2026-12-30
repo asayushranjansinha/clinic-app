@@ -2,11 +2,12 @@
 
 import { addDays, formatTime } from '@clinic/shared';
 import { StyleSheet, View } from 'react-native';
+import { isOffline } from '@/api/client';
 import { useOpenSessions } from '@/api/queries';
 import type { OpenSession, Slot } from '@/api/types';
 import { Button } from '@/ui/button';
 import { Choice } from '@/ui/choice';
-import { Pending } from '@/ui/feedback';
+import { NotSaved, Pending } from '@/ui/feedback';
 import { DayField } from '@/ui/moment-field';
 import { Text } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
@@ -29,7 +30,8 @@ export function SlotPicker({ doctorId, date, today, value, urgent = false, onDat
   return (
     <>
       <DayField label="Day" value={date} earliest={today} onChange={onDate} />
-      {!open && <Pending error={error} onRetry={() => void refetch()} />}
+      {!open && isOffline(error) && <NotSaved what="The free times of this day are" />}
+      {!open && !isOffline(error) && <Pending error={error} onRetry={() => void refetch()} />}
       {open?.map((session) => (
         <Session key={session.hoursId} session={session} date={date} value={value} onChange={onChange} />
       ))}

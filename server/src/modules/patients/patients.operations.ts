@@ -24,7 +24,7 @@ export const updatePatient = operation({
     const before = await patients.lockPatient(tx, id);
     if (!before) throw new AppError('not_found', 'We could not find that patient.');
     if (before.version !== version) {
-      throw new AppError('conflict', 'Someone else changed this patient. Go back, check the new details and try again.');
+      throw new AppError('conflict', 'Someone else changed this patient. Check the new details, then make your change again.');
     }
     if (archived && !before.archived && (await isExpected(tx, id))) {
       throw new AppError('conflict', 'This patient still has a visit booked. Cancel it first, then remove them.');

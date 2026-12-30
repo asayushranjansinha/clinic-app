@@ -8,7 +8,7 @@ import { usePatientSearch } from '@/api/queries';
 import { PatientRows } from '@/patients/patient-rows';
 import { useSettled } from '@/patients/use-settled';
 import { Button } from '@/ui/button';
-import { Pending } from '@/ui/feedback';
+import { NotSaved, Pending } from '@/ui/feedback';
 import { Field } from '@/ui/field';
 import { Screen } from '@/ui/screen';
 import { Text } from '@/ui/text';
@@ -43,10 +43,11 @@ export default function Patients() {
           ) : (
             !isPlaceholderData && (
               <Text color={colors.muted}>
-                {text ? 'Nobody matches. Check the spelling or try their number.' : 'No patients yet.'}
+                {text ? 'Nobody matches. Check the spelling or try their number.' : 'No patients to show yet.'}
               </Text>
             )
           )}
+          {data.incomplete && <NotSaved what="Other patients are" />}
           {data.more && (
             <Text variant="caption" color={colors.muted}>
               There are more. Type a name or number to find someone.

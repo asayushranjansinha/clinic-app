@@ -2,7 +2,7 @@
 
 import { formatPhone, formatTime, isOpen } from '@clinic/shared';
 import { useRouter } from 'expo-router';
-import { ClipboardList, Phone, TriangleAlert } from 'lucide-react-native';
+import { ClipboardList, CloudOff, Phone, TriangleAlert } from 'lucide-react-native';
 import { Linking, StyleSheet, View } from 'react-native';
 import type { Appointment } from '@/api/types';
 import { describePerson } from '@/patients/describe';
@@ -13,12 +13,12 @@ import { formatDate } from '@/ui/format';
 import { List, Row } from '@/ui/list';
 import { Text } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
-import { describePlace, STATUS } from './describe';
+import { describePlace, describeStatus } from './describe';
 
 /** Who is coming, to whom and when. */
 export function AppointmentSummary({ appointment, today }: { appointment: Appointment; today: string }) {
   const router = useRouter();
-  const { patient, doctor, status, date, startsAt, endsAt, tokenNo, reason, urgent } = appointment;
+  const { patient, doctor, status, date, startsAt, endsAt, tokenNo, reason, urgent, unconfirmed } = appointment;
   const isLive = status === 'arrived' || status === 'with_doctor';
   const day = date === today ? 'Today' : formatDate(date, today);
   // A token has no time of its own, so the session it belongs to is shown.
@@ -28,7 +28,7 @@ export function AppointmentSummary({ appointment, today }: { appointment: Appoin
       <HeroCard>
         <View style={styles.top}>
           <Text variant="caption" color={colors.onPrimaryMuted} style={styles.day}>{day}{session}</Text>
-          <Chip label={STATUS[status]} tone={isLive ? 'highlight' : 'neutral'} />
+          <Chip label={describeStatus(appointment)} tone={isLive ? 'highlight' : 'neutral'} />
         </View>
         <View style={styles.words}>
           <Text variant="title" color={colors.onPrimary}>{describePlace(appointment)}</Text>
@@ -42,6 +42,9 @@ export function AppointmentSummary({ appointment, today }: { appointment: Appoin
           detail={describePerson(patient) || 'Open patient'}
           onPress={() => router.push({ pathname: '/patients/[id]', params: { id: patient.id } })}
         />
+        {unconfirmed && (
+          <Row icon={CloudOff} title="Not confirmed yet" detail="It goes to the clinic when internet is back" />
+        )}
         {urgent && isOpen(status) && <Row icon={TriangleAlert} tone="danger" title="Emergency" detail="Seen before the others" />}
         {patient.allergies.length > 0 && (
           <Row icon={TriangleAlert} tone="danger" title={`Allergic to ${patient.allergies.join(', ')}`} />

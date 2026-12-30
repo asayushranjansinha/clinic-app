@@ -115,6 +115,7 @@ interface NewAppointment {
   urgent: boolean;
   walkIn: boolean;
   bookedBy: string;
+  at: Date;
 }
 
 /** A walk-in is already here, so they start as arrived. */
@@ -124,7 +125,7 @@ export async function insertAppointment(tx: Queryable, visit: NewAppointment): P
     `INSERT INTO appointments (id, patient_id, doctor_id, visit_date, starts_at, ends_at, doctor_hours_id, token_no,
                                reason, urgent, walk_in, booked_by, status, arrived_at)
      VALUES ($1, $2, $3, $4, ($4::date + $5::time) AT TIME ZONE ${ZONE}, ($4::date + $6::time) AT TIME ZONE ${ZONE},
-             $7, $8, $9, $10, $11, $12, CASE WHEN $11 THEN 'arrived' ELSE 'booked' END, CASE WHEN $11 THEN now() END)`,
+             $7, $8, $9, $10, $11, $12, CASE WHEN $11 THEN 'arrived' ELSE 'booked' END, CASE WHEN $11 THEN $13::timestamptz END)`,
     [
       visit.id,
       visit.patientId,
@@ -138,6 +139,7 @@ export async function insertAppointment(tx: Queryable, visit: NewAppointment): P
       visit.urgent,
       visit.walkIn,
       visit.bookedBy,
+      visit.at,
     ],
   );
   return (await findAppointment(tx, visit.id))!;
@@ -158,14 +160,14 @@ export async function moveAppointment(
   return (await findAppointment(tx, id))!;
 }
 
-export async function setStatus(tx: Queryable, id: string, status: AppointmentStatus): Promise<Appointment> {
+export async function setStatus(tx: Queryable, id: string, status: AppointmentStatus, at: Date): Promise<Appointment> {
   await tx.query(
     `UPDATE appointments SET status = $2,
             arrived_at = CASE WHEN $2 IN ('requested', 'booked', 'no_show') THEN NULL
-                              WHEN $2 = 'cancelled' THEN arrived_at ELSE coalesce(arrived_at, now()) END,
+                              WHEN $2 = 'cancelled' THEN arrived_at ELSE coalesce(arrived_at, $3) END,
             version = version + 1, updated_at = now()
      WHERE id = $1`,
-    [id, status],
+    [id, status, at],
   );
   return (await findAppointment(tx, id))!;
 }

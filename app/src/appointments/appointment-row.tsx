@@ -22,10 +22,10 @@ interface AppointmentRowProps {
 export function AppointmentRow({ appointment, today, showDoctor }: AppointmentRowProps) {
   const router = useRouter();
   const move = useOperation('set_appointment_status');
-  const { id, version, status, patient, doctor, reason, urgent } = appointment;
+  const { id, version, status, patient, doctor, reason, urgent, unconfirmed } = appointment;
   const next = USUAL_NEXT[status];
   const canStep = next !== undefined && nextStatuses(appointment, today).includes(next);
-  const detail = [describePlace(appointment), showDoctor && doctor.name, reason].filter(Boolean).join(' · ');
+  const detail = [describePlace(appointment), showDoctor && doctor.name, reason, unconfirmed && 'Not confirmed yet'].filter(Boolean).join(' · ');
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>

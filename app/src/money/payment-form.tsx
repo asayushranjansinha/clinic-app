@@ -15,11 +15,13 @@ interface PaymentFormProps {
   patientId: string;
   /** Everything the patient owes. */
   due: number;
+  /** Without a saved copy, nobody can say what is owed. */
+  isDueKnown: boolean;
   /** A bill to pay first, with what is left on it. */
   bill?: { id: string; due: number } | undefined;
 }
 
-export function PaymentForm({ patientId, due, bill }: PaymentFormProps) {
+export function PaymentForm({ patientId, due, isDueKnown, bill }: PaymentFormProps) {
   const router = useRouter();
   const [id] = useState(() => uuidv7());
   const suggested = bill?.due ?? due;
@@ -37,7 +39,7 @@ export function PaymentForm({ patientId, due, bill }: PaymentFormProps) {
         value={typed}
         onChangeText={setTyped}
         {...(due > 0 && { hint: `${formatMoney(due)} to pay in all.` })}
-        {...(extra > 0 && { hint: `${formatMoney(extra)} will be kept for the next bill.` })}
+        {...(extra > 0 && isDueKnown && { hint: `${formatMoney(extra)} will be kept for the next bill.` })}
         {...(typed.trim() !== '' && !amount && { problem: 'Please check this amount.' })}
       />
       <Choice label="How did they pay?" options={MODES} selected={mode ? [mode] : []} onToggle={setMode} />

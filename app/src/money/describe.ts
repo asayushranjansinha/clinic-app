@@ -17,7 +17,8 @@ export function describeLines({ lines }: Bill): string {
   return others.length ? `${first?.title} and ${others.length} more` : (first?.title ?? '');
 }
 
-export function describeBalance({ due, advance }: Pick<Account, 'due' | 'advance'>): string {
+export function describeBalance({ due, advance, incomplete }: Account): string {
+  if (incomplete) return 'Balance not on this phone';
   if (due > 0) return `${formatMoney(due)} to pay`;
   return advance > 0 ? `${formatMoney(advance)} paid in advance` : 'Nothing to pay';
 }

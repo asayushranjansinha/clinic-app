@@ -29,7 +29,28 @@
           "imageWidth": 220
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-sharing",
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Unlock the app with Face ID, so nobody else can open patient records on this phone."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take photos of reports and treatments for a patient's record.",
+          "photosPermission": "Choose photos of reports and treatments for a patient's record.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "scheme": "clinic",
     "experiments": {

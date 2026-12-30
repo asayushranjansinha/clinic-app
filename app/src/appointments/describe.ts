@@ -13,6 +13,11 @@ export const STATUS: Record<AppointmentStatus, string> = {
   cancelled: 'Cancelled',
 };
 
+/** Where a visit is now, for people to read. */
+export function describeStatus({ status, unconfirmed }: Appointment): string {
+  return unconfirmed && status === 'booked' ? 'Not confirmed' : STATUS[status];
+}
+
 /** The usual next step, offered right in the list. */
 export const USUAL_NEXT: Partial<Record<AppointmentStatus, AppointmentStatus>> = {
   requested: 'booked',
@@ -41,7 +46,8 @@ export function describeStep(from: AppointmentStatus, to: AppointmentStatus): st
 }
 
 /** For example "10:30 AM", "Token 5" or "Came at 11:05 AM". */
-export function describePlace({ tokenNo, walkIn, startsAt }: Appointment): string {
+export function describePlace({ tokenNo, walkIn, startsAt, unconfirmed }: Appointment): string {
+  if (unconfirmed === 'token') return 'Token not given yet';
   if (tokenNo !== null) return `Token ${tokenNo}`;
   return walkIn ? `Came at ${formatTime(startsAt)}` : formatTime(startsAt);
 }

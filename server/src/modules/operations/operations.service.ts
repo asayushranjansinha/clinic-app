@@ -5,9 +5,12 @@ import { AppError } from '../../common/errors.ts';
 import { lock, Lock, type Pool, transaction } from '../../db/pool.ts';
 import { insertEntry } from '../audit/audit.repository.ts';
 import type { Session } from '../sessions/sessions.schemas.ts';
-import { findOperation, insertOperation } from './operations.repository.ts';
+import { findOperation, insertOperation, momentAgo } from './operations.repository.ts';
 import type { OperationRequest } from './operations.schemas.ts';
 import { operations } from './registry.ts';
+
+/** A change cannot claim to be older than this, whatever the phone says. */
+const MAX_WAIT_SECONDS = 30 * 24 * 60 * 60;
 
 /**
  * Runs one change exactly once. A retry with the same id returns the first result,
@@ -34,7 +37,8 @@ export async function execute(pool: Pool, session: Session, { id, type, ...reque
       }
       return earlier.result;
     }
-    const result = await operation.run({ tx, session, audit: (entry) => insertEntry(tx, actor, entry) }, input);
+    const at = await momentAgo(tx, Math.min(request.waitedSeconds, MAX_WAIT_SECONDS));
+    const result = await operation.run({ tx, session, at, audit: (entry) => insertEntry(tx, actor, entry) }, input);
     await insertOperation(tx, { id, ...actor, type, result });
     return result;
   });

@@ -37,14 +37,17 @@ export async function getPatientVisits(
   return { today, appointments: visits };
 }
 
-/** What can still be booked with a doctor on a day. `except` is a visit being moved, whose own time is free. */
+/**
+ * What can still be booked with a doctor on a day. `except` is a visit being moved, whose own
+ * time is free. `at` is the moment the person chose, which decides what had already passed.
+ */
 export async function findSlots(
   db: Queryable,
-  { doctorId, date, except = null }: { doctorId: string; date: string; except?: string | null },
+  { doctorId, date, except = null, at = null }: { doctorId: string; date: string; except?: string | null; at?: Date | null },
 ): Promise<Slots> {
   const doctor = await findDoctor(db, doctorId);
   if (!doctor) throw new AppError('not_found', 'We could not find that doctor.');
-  const now = await clinicNow(db);
+  const now = await clinicNow(db, at);
   if (date < now.today) return { sessions: [] };
   const notBefore = date === now.today ? now.time : null;
   const taken = await appointments.listTaken(db, { doctorId, date, except });

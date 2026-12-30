@@ -9,6 +9,8 @@ import type { Session } from '../sessions/sessions.schemas.ts';
 export interface OperationContext {
   tx: Queryable;
   session: Session;
+  /** When the person made the change. Earlier than now for one that waited for internet. */
+  at: Date;
   audit(entry: NewAuditEntry): Promise<void>;
 }
 

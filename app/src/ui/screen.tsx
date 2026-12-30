@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ConnectionNote } from '@/offline/connection-note';
 import { TAB_BAR_SPACE } from './tab-bar';
 import { Text } from './text';
 import { colors, PAGE_MARGIN, radius, space } from './theme';
@@ -50,6 +51,7 @@ export function Screen({ title, softTitle, header, back = false, refreshControl,
       >
         {header}
         {back ? <BackBar title={title} /> : <Heading title={title} softTitle={softTitle} />}
+        <ConnectionNote />
         {children}
       </ScrollView>
     </KeyboardAvoidingView>

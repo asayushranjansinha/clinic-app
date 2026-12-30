@@ -2,22 +2,31 @@
 
 import { uuidv7 } from '@clinic/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { type OfflineInputs, worksOffline } from '@/offline/changes';
+import { outbox } from '@/offline/outbox';
+import {
+  nameOf,
+  read,
+  readAccount,
+  readAppointment,
+  readDay,
+  readDoctors,
+  readPatient,
+  readPatientVisits,
+  readRecord,
+  readSlots,
+  searchPatients,
+} from '@/offline/reads';
 import { sessionStore } from '@/session/session-store';
-import { request } from './client';
+import { ApiError, OFFLINE_MESSAGE, request } from './client';
 import type {
-  Account,
-  Appointment,
   AuditEntry,
   CashDay,
   Clinic,
   ClinicSettings,
   Collections,
-  Doctor,
   LegalDocument,
-  OpenSession,
-  Patient,
-  PatientRecord,
   PricedService,
   Setup,
   StaffMember,
@@ -35,7 +44,7 @@ export const useClinicSettings = () =>
 export const useServices = () =>
   useQuery({
     queryKey: ['services'],
-    queryFn: async () => (await sessionStore.call<{ services: PricedService[] }>('/v1/services')).services,
+    queryFn: async () => (await read<{ services: PricedService[] }>('/v1/services')).services,
   });
 
 export const useLegalDocuments = () =>
@@ -54,7 +63,7 @@ export const useStaff = () =>
 export const useDoctors = () =>
   useQuery({
     queryKey: ['doctors'],
-    queryFn: () => sessionStore.call<{ today: string; doctors: Doctor[] }>('/v1/doctors'),
+    queryFn: readDoctors,
   });
 
 /** Other phones change the day too, so the open page asks again this often. */
@@ -64,43 +73,34 @@ const DAY_REFRESH_MS = 15_000;
 export const useDay = (date: string | null) =>
   useQuery({
     queryKey: ['appointments', 'day', date],
-    queryFn: () =>
-      sessionStore.call<{ today: string; date: string; appointments: Appointment[] }>(
-        date ? `/v1/appointments?date=${date}` : '/v1/appointments',
-      ),
+    queryFn: () => readDay(date),
     refetchInterval: DAY_REFRESH_MS,
   });
 
 export const useAppointment = (id: string) =>
   useQuery({
     queryKey: ['appointments', id],
-    queryFn: () => sessionStore.call<{ today: string; appointment: Appointment }>(`/v1/appointments/${id}`),
+    queryFn: () => readAppointment(id),
     refetchInterval: DAY_REFRESH_MS,
   });
 
 export const usePatientVisits = (patientId: string) =>
   useQuery({
     queryKey: ['appointments', 'patient', patientId],
-    queryFn: () =>
-      sessionStore.call<{ today: string; appointments: Appointment[] }>(`/v1/patients/${patientId}/appointments`),
+    queryFn: () => readPatientVisits(patientId),
   });
 
 export const useOpenSessions = (doctorId: string, date: string) =>
   useQuery({
     queryKey: ['slots', doctorId, date],
-    queryFn: async () =>
-      (await sessionStore.call<{ sessions: OpenSession[] }>(`/v1/slots?doctorId=${doctorId}&date=${date}`)).sessions,
+    queryFn: () => readSlots(doctorId, date),
   });
 
 /** Finds patients by name or number. Without any text, the newest ones. */
 export const usePatientSearch = (text: string) =>
   useQuery({
     queryKey: ['patients', 'search', text],
-    queryFn: () =>
-      sessionStore.call<{ patients: Patient[]; more: boolean }>('/v1/patients/search', {
-        method: 'POST',
-        body: { text },
-      }),
+    queryFn: () => searchPatients(text),
     // The last results stay on screen while the next ones load.
     placeholderData: keepPreviousData,
   });
@@ -108,24 +108,24 @@ export const usePatientSearch = (text: string) =>
 export const usePatient = (id: string) =>
   useQuery({
     queryKey: ['patients', id],
-    queryFn: () => sessionStore.call<{ patient: Patient; sameNumber: Patient[] }>(`/v1/patients/${id}`),
+    queryFn: () => readPatient(id),
   });
 
 /** Everything doctors recorded about a patient. Refused to anyone else. */
 export const useRecord = (patientId: string) =>
   useQuery({
     queryKey: ['record', patientId],
-    queryFn: () => sessionStore.call<PatientRecord>(`/v1/patients/${patientId}/record`),
+    queryFn: () => readRecord(patientId),
   });
 
 export const useSetup = () =>
-  useQuery({ queryKey: ['setup'], queryFn: () => sessionStore.call<Setup>('/v1/setup') });
+  useQuery({ queryKey: ['setup'], queryFn: () => read<Setup>('/v1/setup') });
 
 /** A patient's bills, payments and what is left to pay. */
 export const useAccount = (patientId: string) =>
   useQuery({
     queryKey: ['account', patientId],
-    queryFn: () => sessionStore.call<Account>(`/v1/patients/${patientId}/account`),
+    queryFn: () => readAccount(patientId),
   });
 
 /** Cash in the drawer on a date. Without one, on the clinic's today. */
@@ -149,20 +149,40 @@ export const useAuditLog = () =>
   });
 
 /**
- * Sends one kind of change. The request id is kept until the server answers, so
+ * Sends one kind of change. Those that work offline are kept on the phone until the
+ * server has them. For the rest, the request id is kept until the server answers, so
  * tapping Save again after a timeout cannot save twice.
  */
 export function useOperation<Input extends object, Result = unknown>(type: string) {
   const client = useQueryClient();
   const pending = useRef<{ id: string; input: string } | null>(null);
+  const isMounted = useRef(true);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
+
+  const sendNow = async (input: Input): Promise<Result> => {
+    // It may build on an earlier change, so those go first.
+    if (outbox.waiting().length > 0) await outbox.send();
+    if (outbox.waiting().length > 0) throw new ApiError('offline', OFFLINE_MESSAGE);
+    const fingerprint = JSON.stringify(input);
+    if (pending.current?.input !== fingerprint) pending.current = { id: uuidv7(), input: fingerprint };
+    const body = { id: pending.current.id, type, input };
+    const reply = await sessionStore.call<{ result: Result }>('/v1/operations', { method: 'POST', body });
+    pending.current = null;
+    return reply.result;
+  };
+
   return useMutation({
-    mutationFn: async (input: Input) => {
-      const fingerprint = JSON.stringify(input);
-      if (pending.current?.input !== fingerprint) pending.current = { id: uuidv7(), input: fingerprint };
-      const body = { id: pending.current.id, type, input };
-      const reply = await sessionStore.call<{ result: Result }>('/v1/operations', { method: 'POST', body });
-      pending.current = null;
-      return reply.result;
+    mutationFn: async (input: Input): Promise<Result> => {
+      if (!worksOffline(type)) return sendNow(input);
+      const change = input as unknown as OfflineInputs[typeof type];
+      await outbox.add(type, change, { about: nameOf(type, change), isWatched: () => isMounted.current });
+      // The answer may come much later, so no screen may count on what is in it.
+      return undefined as Result;
     },
     onSettled: () => client.invalidateQueries(),
   });

@@ -27,6 +27,11 @@ export function Pending({ error, onRetry }: { error: unknown; onRetry: () => voi
   );
 }
 
+/** Points out a gap in what the phone has. `what` begins the sentence, such as "Earlier visits are". */
+export function NotSaved({ what }: { what: string }) {
+  return <Text color={colors.muted}>{what} not on this phone. You will see them when internet is back.</Text>;
+}
+
 const styles = StyleSheet.create({
   note: { backgroundColor: colors.dangerSoft, borderRadius: radius.sm, padding: space.md },
   loading: { marginTop: space.xxl },

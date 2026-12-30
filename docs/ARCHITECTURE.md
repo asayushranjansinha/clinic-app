@@ -99,8 +99,8 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | # | Feature | Status |
 |---|---|---|
 | A1 | Separate branded app, server and database for each clinic | Planned |
-| A2 | Works without internet and syncs later (staff) | Planned |
-| A3 | Face ID or fingerprint lock (staff) | Planned |
+| A2 | Works without internet and syncs later (staff) | Built |
+| A3 | Face ID or fingerprint lock (staff) | Built |
 | A4 | Encrypted backups with tested restore | Planned |
 | A5 | Tablet layout for the reception desk | **Suggested** |
 | A6 | Read the terms of use and privacy policy at any time, accept them at first sign in, and again when a new version comes out | Built |
@@ -347,21 +347,29 @@ Operations that write take a short database lock, so change numbers always becom
 | Works offline | Needs a connection |
 |---|---|
 | Today's list and patient history | Signing in for the first time |
-| New patient, visit notes, prescription | Voids, refunds, discounts, cash close |
+| New patient, visit notes, visit steps | Prescriptions, voids, refunds, discounts, cash close |
 | Recording a payment | Staff and settings changes |
 | Requesting a booking (shown as "not confirmed") | Sending messages and making PDFs |
+
+How it works:
+
+1. **Reading:** the app asks the server first. Without a connection it shows its saved copy, and says so. Copies of today and tomorrow are fetched ahead, and deleted after 14 days or at sign-out.
+2. **Changing:** the change is written to a queue on the phone, shown at once, and sent in order when the connection returns. Its unique id means a repeat is never saved twice.
+3. **Time:** a change is sent with how long it waited, not the phone's clock time, so a wrong clock cannot misdate a payment. The server accepts at most 30 days.
+4. **Refused changes** stay on the phone under "Needs your attention" until the person deals with them. Nothing is dropped silently.
+5. **Storage:** the phone's database is encrypted (SQLCipher), with its key in the phone's secure storage. Unsent changes belong to the person who made them and survive signing out.
 
 When two phones clash:
 
 - **Additions** (visits, payments, notes): both are kept.
-- **Edits to the same record**: the second save is refused if the version is old, and the person sees both values.
+- **Edits to the same record**: the second save is refused if the version is old, and the person sees what they entered and can open the current record.
 - **Bookings**: the first to reach the server wins; the other is asked to choose a new time.
 - **Payments above the balance**: kept as an advance, because the money was really received.
 
 ## 5. Logins and roles
 
 - Staff sign in with phone number and password (Argon2id); patients with a one-time code. Access token lasts 15 minutes; refresh token lasts 30 days for staff and 180 days for patients, changes at every use and is stored in the phone's secure storage.
-- The app locks after a few idle minutes and opens with Face ID, fingerprint or device passcode.
+- For staff, the app locks when opened and after a minute away, hides its content in the app switcher, and opens with Face ID, fingerprint or device passcode.
 - The owner adds staff, resets passwords and signs out any phone. The owner's login needs a second step.
 
 | Action | Reception | Doctor | Owner |

@@ -8,7 +8,7 @@ import type { Patient } from '@/api/types';
 import { PatientRows } from '@/patients/patient-rows';
 import { useSettled } from '@/patients/use-settled';
 import { Button } from '@/ui/button';
-import { Pending } from '@/ui/feedback';
+import { NotSaved, Pending } from '@/ui/feedback';
 import { Field } from '@/ui/field';
 import { Text } from '@/ui/text';
 import { colors } from '@/ui/theme';
@@ -33,6 +33,7 @@ export function PatientChooser({ onChoose }: { onChoose: (patient: Patient) => v
       <Button label="Register a new patient" kind="soft" icon={Plus} onPress={() => router.replace('/patients/new')} />
       {!patients && <Pending error={error} onRetry={() => void refetch()} />}
       {patients && patients.length > 0 && <PatientRows patients={patients} onChoose={onChoose} />}
+      {data?.incomplete && <NotSaved what="Other patients are" />}
       {patients?.length === 0 && !isPlaceholderData && (
         <Text color={colors.muted}>Nobody matches. Check the spelling or register them.</Text>
       )}

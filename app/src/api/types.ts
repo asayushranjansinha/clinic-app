@@ -114,6 +114,8 @@ export interface Appointment {
   arrivedAt: string | null;
   doctor: { id: string; name: string };
   patient: Pick<Patient, 'id' | 'fullName' | 'phone' | 'birthYear' | 'gender' | 'allergies'>;
+  /** What was asked for, while a booking made on this phone waits for internet. */
+  unconfirmed?: 'time' | 'token' | 'now';
 }
 
 /** What can still be booked in one stretch of a doctor's day. */
@@ -191,6 +193,8 @@ export interface PatientRecord {
   visits: Visit[];
   treatments: Treatment[];
   conditions: ChartCondition[];
+  /** Set when the phone has no saved copy, so earlier history may exist. */
+  incomplete?: true;
 }
 
 export interface Service {
@@ -263,6 +267,8 @@ export interface Account {
   bills: Bill[];
   receipts: Receipt[];
   unbilled: { id: string; title: string; price: number }[];
+  /** Set when the phone has no saved copy, so the balance is not known. */
+  incomplete?: true;
 }
 
 export interface CashClose {

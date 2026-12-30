@@ -21,10 +21,10 @@ const TIME_TAKEN = 'That time is no longer free. Please choose another.';
 export const bookAppointment = operation({
   permission: 'schedule.manage',
   input: bookInput,
-  async run({ tx, session, audit }, { id, patientId, doctorId, when, reason, urgent }) {
+  async run({ tx, session, at, audit }, { id, patientId, doctorId, when, reason, urgent }) {
     const patient = await findPatient(tx, patientId);
     if (!patient || patient.archived) throw new AppError('not_found', 'This patient is not in the patient list.');
-    const place = await findPlace(tx, { doctorId, when, urgent });
+    const place = await findPlace(tx, { doctorId, when, urgent, at });
     await refuseSecondVisit(tx, { patientId, doctorId, date: place.date, except: null });
     const after = await refuseIfTaken(() =>
       appointments.insertAppointment(tx, {
@@ -36,6 +36,7 @@ export const bookAppointment = operation({
         urgent,
         walkIn: when.kind === 'now',
         bookedBy: session.user.id,
+        at,
       }),
     );
     await audit({ action: 'appointment.booked', entity: 'appointment', entityId: id, after: summaryOf(after) });
@@ -46,10 +47,10 @@ export const bookAppointment = operation({
 export const moveAppointment = operation({
   permission: 'schedule.manage',
   input: moveInput,
-  async run({ tx, audit }, { id, version, doctorId, when }) {
+  async run({ tx, at, audit }, { id, version, doctorId, when }) {
     const before = await requireUnchanged(tx, id, version);
     if (!canMove(before.status)) throw new AppError('conflict', 'Only a visit still to come can be moved.');
-    const place = await findPlace(tx, { doctorId, when, urgent: false, except: id });
+    const place = await findPlace(tx, { doctorId, when, urgent: false, at, except: id });
     await refuseSecondVisit(tx, { patientId: before.patient.id, doctorId, date: place.date, except: id });
     const after = await refuseIfTaken(() => appointments.moveAppointment(tx, id, { doctorId, place }));
     await audit({
@@ -66,15 +67,15 @@ export const moveAppointment = operation({
 export const setAppointmentStatus = operation({
   permission: 'schedule.manage',
   input: statusInput,
-  async run({ tx, audit }, { id, version, status }) {
+  async run({ tx, at, audit }, { id, version, status }) {
     const before = await requireUnchanged(tx, id, version);
-    const { today } = await clinicNow(tx);
+    const { today } = await clinicNow(tx, at);
     if (!nextStatuses(before, today).includes(status)) {
-      throw new AppError('conflict', 'This visit has already moved on. Go back and check it.');
+      throw new AppError('conflict', 'This visit has already moved on. Open it to see where it is now.');
     }
     // A missed visit gives up its time, so coming back to it can find the time taken.
     const after = await refuseIfTaken(
-      () => appointments.setStatus(tx, id, status),
+      () => appointments.setStatus(tx, id, status, at),
       'That time was given to someone else. Please add them as here now.',
     );
     await audit({
@@ -114,17 +115,19 @@ interface Wish {
   doctorId: string;
   when: BookInput['when'];
   urgent: boolean;
+  /** When it was asked for. */
+  at: Date;
   except?: string;
 }
 
 /** Turns what was asked for into a place in the doctor's day, or explains why there is none. */
-async function findPlace(tx: Queryable, { doctorId, when, urgent, except }: Wish): Promise<appointments.Place> {
+async function findPlace(tx: Queryable, { doctorId, when, urgent, at, except }: Wish): Promise<appointments.Place> {
   const doctor = await findDoctor(tx, doctorId);
   if (!doctor) throw new AppError('not_found', 'We could not find that doctor.');
-  if (when.kind === 'now') return placeNow(tx, doctor, urgent);
+  if (when.kind === 'now') return placeNow(tx, doctor, { urgent, at });
 
   const { date } = when;
-  const { sessions } = await findSlots(tx, { doctorId, date, ...(except && { except }) });
+  const { sessions } = await findSlots(tx, { doctorId, date, at, ...(except && { except }) });
   if (when.kind === 'time') {
     const session = sessions.find(({ times }) => times.includes(when.time));
     const hours = doctor.hours.find(({ id }) => id === session?.hoursId);
@@ -149,12 +152,12 @@ async function findPlace(tx: Queryable, { doctorId, when, urgent, except }: Wish
  * Someone standing at the desk. They take the next token if the doctor uses them now,
  * and otherwise wait between the fixed times.
  */
-async function placeNow(tx: Queryable, doctor: Doctor, urgent: boolean): Promise<appointments.Place> {
-  const { today, time } = await clinicNow(tx);
+async function placeNow(tx: Queryable, doctor: Doctor, { urgent, at }: Pick<Wish, 'urgent' | 'at'>): Promise<appointments.Place> {
+  const { today, time } = await clinicNow(tx, at);
   const session = hoursOn(doctor, today).find(({ closesAt }) => closesAt > time);
   if (session?.bookingMode === 'token') {
     const when = { kind: 'token', date: today, hoursId: session.id } as const;
-    return findPlace(tx, { doctorId: doctor.id, when, urgent });
+    return findPlace(tx, { doctorId: doctor.id, when, urgent, at });
   }
   const end = addMinutes(time, session?.slotMinutes ?? WALK_IN_MINUTES);
   // The day ends at midnight, even for a visit that starts just before it.

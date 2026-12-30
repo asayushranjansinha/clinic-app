@@ -10,6 +10,12 @@ export interface SavedOperation {
   result: unknown;
 }
 
+/** The moment `seconds` ago, on the database's clock. */
+export async function momentAgo(tx: Queryable, seconds: number): Promise<Date> {
+  const { rows } = await tx.query<{ at: Date }>('SELECT now() - make_interval(secs => $1) AS at', [seconds]);
+  return rows[0]!.at;
+}
+
 export async function findOperation(
   tx: Queryable,
   id: string,

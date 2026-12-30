@@ -3,6 +3,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { ApiError, request, type RequestOptions } from '@/api/client';
 import type { Session, SignedIn } from '@/api/types';
+import { saved } from '@/offline/saved';
 
 const TOKEN_KEY = 'refreshToken';
 const SESSION_KEY = 'session';
@@ -15,6 +16,8 @@ export type SessionState = { status: 'loading' } | { status: 'signedOut' } | { s
  */
 class SessionStore {
   #state: SessionState = { status: 'loading' };
+  /** Whether this person signed in since the app opened, rather than being remembered. */
+  signedInNow = false;
   #accessToken: string | null = null;
   #refreshing: Promise<string> | null = null;
   readonly #listeners = new Set<() => void>();
@@ -43,6 +46,7 @@ class SessionStore {
 
   async signIn({ session, tokens }: SignedIn): Promise<void> {
     await this.#save({ session, tokens });
+    this.signedInNow = true;
     this.#set({ status: 'signedIn', session });
   }
 
@@ -106,6 +110,8 @@ class SessionStore {
 
   async #forget(): Promise<void> {
     this.#accessToken = null;
+    this.signedInNow = false;
+    saved.deleteAll();
     await Promise.all([SecureStore.deleteItemAsync(TOKEN_KEY), SecureStore.deleteItemAsync(SESSION_KEY)]);
     this.#set({ status: 'signedOut' });
   }

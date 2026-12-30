@@ -15,11 +15,11 @@ import * as payments from './payments.repository.ts';
 export const takePayment = operation({
   permission: 'payments.take',
   input: takePaymentInput,
-  async run({ tx, session, audit }, { id, patientId, amount, mode, billId }) {
+  async run({ tx, session, at, audit }, { id, patientId, amount, mode, billId }) {
     if (!(await findPatient(tx, patientId))) throw new AppError('not_found', 'We could not find that patient.');
-    await payments.insertPayment(tx, { receiptId: id, patientId, amount, mode, receivedBy: session.user.id });
+    await payments.insertPayment(tx, { receiptId: id, patientId, amount, mode, receivedBy: session.user.id, at });
     await settlePatient(tx, patientId, billId);
-    await audit({ action: 'payment.taken', entity: 'patient', entityId: patientId, after: { receiptId: id, amount, mode } });
+    await audit({ action: 'payment.taken', entity: 'patient', entityId: patientId, after: { receiptId: id, amount, mode, at } });
     return { id };
   },
 });

@@ -5,10 +5,11 @@ import { useMutation } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { Building2, LogOut, Phone, Stethoscope } from 'lucide-react-native';
-import { StyleSheet } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { useLegalDocuments } from '@/api/queries';
 import { brand } from '@/brand';
 import { LegalRows } from '@/legal/legal-rows';
+import { useUnsent } from '@/offline/use-offline';
 import { sessionStore } from '@/session/session-store';
 import { usePermissions, useSession } from '@/session/use-session';
 import { describeRoles } from '@/team/roles';
@@ -24,6 +25,18 @@ export default function Account() {
   const may = usePermissions();
   const legal = useLegalDocuments();
   const signOut = useMutation({ mutationFn: () => sessionStore.signOut() });
+  const unsent = useUnsent().length;
+  const confirmSignOut = () => {
+    if (unsent === 0) return signOut.mutate();
+    Alert.alert(
+      unsent === 1 ? '1 change has not reached the clinic' : `${unsent} changes have not reached the clinic`,
+      'They stay on this phone and are sent the next time you sign in here.',
+      [
+        { text: 'Stay signed in', style: 'cancel' },
+        { text: 'Sign out', style: 'destructive', onPress: () => signOut.mutate() },
+      ],
+    );
+  };
   if (!session) return null;
   const { user, audience } = session;
   const isStaff = audience === 'staff';
@@ -51,7 +64,7 @@ export default function Account() {
           tone="danger"
           title={signOut.isPending ? 'Signing out' : 'Sign out'}
           disabled={signOut.isPending}
-          onPress={() => signOut.mutate()}
+          onPress={confirmSignOut}
         />
       </List>
       <Text variant="caption" color={colors.muted} style={styles.legal}>

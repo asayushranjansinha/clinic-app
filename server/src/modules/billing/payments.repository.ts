@@ -63,11 +63,11 @@ export interface NewPayment {
   receivedBy: string;
 }
 
-export async function insertPayment(tx: Queryable, payment: NewPayment): Promise<void> {
+export async function insertPayment(tx: Queryable, payment: NewPayment & { at: Date }): Promise<void> {
   await tx.query(
     `INSERT INTO payments (id, receipt_id, patient_id, kind, amount, mode, received_at, received_by)
-     VALUES ($1, $2, $3, 'payment', $4, $5, now(), $6)`,
-    [uuidv7(), payment.receiptId, payment.patientId, payment.amount, payment.mode, payment.receivedBy],
+     VALUES ($1, $2, $3, 'payment', $4, $5, $7, $6)`,
+    [uuidv7(), payment.receiptId, payment.patientId, payment.amount, payment.mode, payment.receivedBy, payment.at],
   );
 }
 
