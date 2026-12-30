@@ -13,3 +13,4 @@ export * from './treatments.ts';
 export * from './money.ts';
 export * from './prescriptions.ts';
 export * from './documents.ts';
+export * from './files.ts';

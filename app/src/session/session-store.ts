@@ -64,16 +64,19 @@ class SessionStore {
     await this.#forget();
   }
 
-  /** A request as the signed-in person, renewing the access token when it has run out. */
-  async call<T>(path: string, options: Omit<RequestOptions, 'accessToken'> = {}): Promise<T> {
+  /** A request as the signed-in person. */
+  call<T>(path: string, options: Omit<RequestOptions, 'accessToken'> = {}): Promise<T> {
+    return this.withAccess((accessToken) => request<T>(path, { ...options, accessToken }));
+  }
+
+  /** Runs `send` with the access token, renewing it when it has run out. */
+  async withAccess<T>(send: (accessToken: string) => Promise<T>): Promise<T> {
     const accessToken = this.#accessToken ?? (await this.#refresh());
     try {
-      return await request<T>(path, { ...options, accessToken });
+      return await send(accessToken);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
-      if (error.code === 'signed_out') {
-        return request<T>(path, { ...options, accessToken: await this.#refresh() });
-      }
+      if (error.code === 'signed_out') return send(await this.#refresh());
       // A new version came out. The renewed session says so, and the app then asks for acceptance.
       if (error.code === 'terms_required') await this.#refresh().catch(() => {});
       throw error;

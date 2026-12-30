@@ -14,6 +14,7 @@ import {
   readDay,
   readDoctors,
   readLatestPrescription,
+  readLogo,
   readPatient,
   readPatientVisits,
   readRecord,
@@ -21,7 +22,7 @@ import {
   searchPatients,
 } from '@/offline/reads';
 import { sessionStore } from '@/session/session-store';
-import { ApiError, OFFLINE_MESSAGE, request } from './client';
+import { request } from './client';
 import type {
   AuditEntry,
   CashDay,
@@ -34,6 +35,12 @@ import type {
 } from './types';
 
 export const useClinic = () => useQuery({ queryKey: ['clinic'], queryFn: readClinic });
+
+/** The clinic's logo as a data URL. Nothing when there is none. */
+export function useLogo() {
+  const id = useClinic().data?.logoId ?? null;
+  return useQuery({ queryKey: ['logo', id], queryFn: () => readLogo(id!), enabled: id !== null, staleTime: Infinity });
+}
 
 export const useClinicSettings = () =>
   useQuery({
@@ -172,9 +179,7 @@ export function useOperation<Input extends object, Result = unknown>(type: strin
   }, []);
 
   const sendNow = async (input: Input): Promise<Result> => {
-    // It may build on an earlier change, so those go first.
-    if (outbox.waiting().length > 0) await outbox.send();
-    if (outbox.waiting().length > 0) throw new ApiError('offline', OFFLINE_MESSAGE);
+    await outbox.sendFirst();
     const fingerprint = JSON.stringify(input);
     if (pending.current?.input !== fingerprint) pending.current = { id: uuidv7(), input: fingerprint };
     const body = { id: pending.current.id, type, input };

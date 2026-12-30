@@ -9,6 +9,8 @@ export const clinicSchema = z.object({
   phone: z.string(),
   address: z.string(),
   specialties: z.array(z.string()),
+  /** Changes whenever the logo does, so phones know when to fetch it again. */
+  logoId: z.string().nullable(),
 });
 
 /** What the owner can change, with the version to send back. */

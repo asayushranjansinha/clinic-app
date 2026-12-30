@@ -2,6 +2,7 @@
 
 import Fastify, { type FastifyInstance } from 'fastify';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
+import { FileStorage } from './common/file-storage.ts';
 import type { Config } from './config.ts';
 import type { Pool } from './db/pool.ts';
 import { appointmentsRoutes } from './modules/appointments/appointments.routes.ts';
@@ -11,6 +12,7 @@ import { authRoutes } from './modules/auth/auth.routes.ts';
 import type { CodeSender } from './modules/auth/login-codes.service.ts';
 import { billingRoutes } from './modules/billing/billing.routes.ts';
 import { clinicRoutes } from './modules/clinic/clinic.routes.ts';
+import { filesRoutes } from './modules/files/files.routes.ts';
 import { legalRoutes } from './modules/legal/legal.routes.ts';
 import { operationsRoutes } from './modules/operations/operations.routes.ts';
 import { patientsRoutes } from './modules/patients/patients.routes.ts';
@@ -26,6 +28,7 @@ declare module 'fastify' {
   interface FastifyInstance {
     config: Config;
     db: Pool;
+    storage: FileStorage;
   }
 }
 
@@ -50,6 +53,7 @@ export async function buildApp({ config, pool, sendCode }: AppDeps): Promise<Fas
   app.setSerializerCompiler(serializerCompiler);
   app.decorate('config', config);
   app.decorate('db', pool);
+  app.decorate('storage', new FileStorage(config.FILES_DIR));
 
   await app.register(errorHandling);
   await app.register(security);
@@ -74,6 +78,7 @@ export async function buildApp({ config, pool, sendCode }: AppDeps): Promise<Fas
       await v1.register(appointmentsRoutes);
       await v1.register(clinicalRoutes);
       await v1.register(billingRoutes);
+      await v1.register(filesRoutes);
       await v1.register(staffRoutes);
       await v1.register(auditRoutes);
     },

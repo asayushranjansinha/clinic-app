@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import { randomBytes } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { type Roles, uuidv7 } from '@clinic/shared';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.ts';
@@ -22,6 +25,8 @@ export interface Reply {
 export interface TestClinic {
   app: FastifyInstance;
   pool: Pool;
+  /** Where this clinic keeps uploaded files. */
+  filesDir: string;
   /** Codes "sent" so far, newest last. */
   sent: { phone: string; code: string }[];
   addUser(phone: string, roles?: Partial<Roles>): Promise<string>;
@@ -57,8 +62,9 @@ export async function createClinic(): Promise<TestClinic> {
   );
   for (const setup of Object.values(SETUPS)) await installSetup(pool, setup);
   const sent: TestClinic['sent'] = [];
+  const filesDir = await mkdtemp(join(tmpdir(), 'clinic-test-'));
   const app = await buildApp({
-    config: loadConfig({ NODE_ENV: 'test', DATABASE_URL, SERVER_SECRET: 'x'.repeat(32) }),
+    config: loadConfig({ NODE_ENV: 'test', DATABASE_URL, SERVER_SECRET: 'x'.repeat(32), FILES_DIR: filesDir }),
     pool,
     sendCode: async (phone, code) => void sent.push({ phone, code }),
   });
@@ -83,6 +89,7 @@ export async function createClinic(): Promise<TestClinic> {
   return {
     app,
     pool,
+    filesDir,
     sent,
     call,
     acceptTerms,
@@ -116,6 +123,7 @@ export async function createClinic(): Promise<TestClinic> {
     async close() {
       await app.close();
       await pool.end();
+      await rm(filesDir, { recursive: true });
       await admin.query(`DROP DATABASE ${name} WITH (FORCE)`);
       await admin.end();
     },

@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { File, Paths } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import type { PersonOnPaper } from '@clinic/shared';
 import type { Patient } from '@/api/types';
+import { temporaryFile } from '@/files/temporary';
 import { describePerson } from '@/patients/describe';
 
 /** A page ready for paper, with the name its PDF gets. */
@@ -36,7 +37,7 @@ export async function printPaper({ html }: Paper): Promise<void> {
 export async function sharePaper({ html, fileName }: Paper): Promise<void> {
   const { uri } = await Print.printToFileAsync({ html, ...SHEET });
   const pdf = new File(uri);
-  const named = new File(Paths.cache, `${fileName.replace(/[^\p{L}\p{N}]+/gu, '-')}.pdf`);
+  const named = temporaryFile(`${fileName.replace(/[^\p{L}\p{N}]+/gu, '-')}.pdf`);
   try {
     if (named.exists) named.delete();
     await pdf.move(named);

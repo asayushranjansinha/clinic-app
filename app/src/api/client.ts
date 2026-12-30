@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import Constants from 'expo-constants';
+import { type File, UploadType } from 'expo-file-system';
+import { fetch as streamingFetch } from 'expo/fetch';
 import { connection } from '@/offline/connection';
 
 /** In development the server runs on the same machine that serves the app's code. */
@@ -11,8 +13,8 @@ function serverUrl(): string {
   throw new Error('EXPO_PUBLIC_API_URL must be set for release builds.');
 }
 
-/** Reading gives up sooner, because the phone has a saved copy to show. */
-const TIMEOUT_MS = { GET: 8_000, POST: 15_000 };
+/** Reading gives up sooner, because the phone has a saved copy to show. Files take their time. */
+const TIMEOUT_MS = { GET: 8_000, POST: 15_000, file: 120_000 };
 
 /** What a proxy or a restarting server says when nothing behind it can answer. */
 const UNREACHABLE = new Set([502, 503, 504]);
@@ -45,24 +47,20 @@ export interface RequestOptions {
   accessToken?: string;
 }
 
-/** One call to the clinic's server. Every failure becomes an ApiError with a readable message. */
-export async function request<T>(path: string, { method = 'GET', body, accessToken }: RequestOptions = {}): Promise<T> {
+interface Reply {
+  status: number;
+  /** What was asked for, or the server's reason for refusing. */
+  body: any;
+}
+
+/** One exchange with the clinic's server. Every failure becomes an ApiError with a readable message. */
+async function exchange(timeoutMs: number, send: (signal: AbortSignal) => Promise<Reply>): Promise<any> {
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS[method]);
-  let response: Response;
-  let payload: any;
+  const timer = setTimeout(() => abort.abort(), timeoutMs);
+  let reply: Reply;
   try {
-    response = await fetch(serverUrl() + path, {
-      method,
-      signal: abort.signal,
-      headers: {
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
-        ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
-      },
-      ...(body !== undefined && { body: JSON.stringify(body) }),
-    });
-    if (UNREACHABLE.has(response.status)) throw new Error('Unreachable');
-    payload = await response.json();
+    reply = await send(abort.signal);
+    if (UNREACHABLE.has(reply.status)) throw new Error('Unreachable');
   } catch {
     connection.set(false);
     throw new ApiError('offline', OFFLINE_MESSAGE);
@@ -70,11 +68,50 @@ export async function request<T>(path: string, { method = 'GET', body, accessTok
     clearTimeout(timer);
   }
   connection.set(true);
-  if (!response.ok) {
-    const { code = 'internal', message = 'Something went wrong.', retryAfterSeconds = null } = payload?.error ?? {};
+  if (reply.status < 200 || reply.status > 299) {
+    const { code = 'internal', message = 'Something went wrong.', retryAfterSeconds = null } = reply.body?.error ?? {};
     throw new ApiError(code, message, retryAfterSeconds);
   }
-  return payload as T;
+  return reply.body;
+}
+
+const authorization = (accessToken?: string): Record<string, string> =>
+  accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+
+export function request<T>(path: string, { method = 'GET', body, accessToken }: RequestOptions = {}): Promise<T> {
+  return exchange(TIMEOUT_MS[method], async (signal) => {
+    const response = await fetch(serverUrl() + path, {
+      method,
+      signal,
+      headers: { ...(body !== undefined && { 'Content-Type': 'application/json' }), ...authorization(accessToken) },
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    });
+    return { status: response.status, body: await response.json() };
+  });
+}
+
+/** Sends a file from the phone, with a few details about it. */
+export function sendFile(path: string, file: File, fields: Record<string, string>, accessToken: string): Promise<void> {
+  return exchange(TIMEOUT_MS.file, async (signal) => {
+    const reply = await file.upload(serverUrl() + path, {
+      uploadType: UploadType.MULTIPART,
+      sessionType: 'foreground',
+      parameters: fields,
+      headers: authorization(accessToken),
+      signal,
+    });
+    return { status: reply.status, body: JSON.parse(reply.body) };
+  });
+}
+
+/** Fetches a file's contents and type. */
+export function fetchFile(path: string, accessToken?: string): Promise<{ bytes: Uint8Array; type: string }> {
+  return exchange(TIMEOUT_MS.file, async (signal) => {
+    const response = await streamingFetch(serverUrl() + path, { signal, headers: authorization(accessToken) });
+    if (!response.ok) return { status: response.status, body: await response.json() };
+    const type = response.headers.get('content-type') ?? '';
+    return { status: response.status, body: { bytes: await response.bytes(), type } };
+  });
 }
 
 let checking: Promise<void> | null = null;

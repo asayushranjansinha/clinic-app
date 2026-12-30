@@ -6,6 +6,7 @@ import { ClipboardPlus, NotebookPen, ScanLine } from 'lucide-react-native';
 import { type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRecord, useSetup } from '@/api/queries';
+import { PatientFiles } from '@/files/patient-files';
 import { Button } from '@/ui/button';
 import { Chip } from '@/ui/chip';
 import { NotSaved, Pending } from '@/ui/feedback';
@@ -24,7 +25,7 @@ export function CareSummary({ patientId, canAdd }: { patientId: string; canAdd: 
     const retry = () => void Promise.all([record.refetch(), setup.refetch()]);
     return <Pending error={record.error ?? setup.error} onRetry={retry} />;
   }
-  const { today, visits, treatments, conditions, incomplete } = record.data;
+  const { today, visits, treatments, conditions, files, incomplete } = record.data;
   const readings = READING_NAMES.map((name) => ({ name, history: readingHistory(name, visits) })).filter(
     ({ history }) => history.length > 0,
   );
@@ -83,6 +84,7 @@ export function CareSummary({ patientId, canAdd }: { patientId: string; canAdd: 
           />
         </List>
       )}
+      <PatientFiles patientId={patientId} files={files} today={today} canAdd={canAdd} />
       <Section title="Visit notes" isEmpty={visits.length === 0}>
         {visits.map((visit) => (
           <Row

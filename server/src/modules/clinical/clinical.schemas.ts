@@ -2,6 +2,7 @@
 
 import { MEDICINE_FOOD, MEDICINE_TIMES, type MedicineFood, type MedicineTime, READINGS, type ReadingName } from '@clinic/shared';
 import { z } from 'zod';
+import { patientFileSchema } from '../files/files.schemas.ts';
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const day = z.iso.date();
@@ -169,6 +170,8 @@ export const recordReply = z.object({
   conditions: z.array(conditionSchema),
   /** The current one of each visit, the latest first. */
   prescriptions: z.array(prescriptionSchema),
+  /** The newest first. */
+  files: z.array(patientFileSchema),
 });
 export const setupReply = z.object({
   fields: z.array(formField),

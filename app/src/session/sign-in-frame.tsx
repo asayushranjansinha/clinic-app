@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLogo } from '@/api/queries';
 import { brand } from '@/brand';
 import { Text } from '@/ui/text';
 import { colors, radius, space } from '@/ui/theme';
@@ -16,6 +17,7 @@ interface SignInFrameProps {
 
 /** The clinic's name, a large two-tone heading and the form, straight on the page. */
 export function SignInFrame({ heading, softHeading, children, footer }: SignInFrameProps) {
+  const { data: logo } = useLogo();
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.page}>
@@ -28,7 +30,7 @@ export function SignInFrame({ heading, softHeading, children, footer }: SignInFr
         ]}
       >
         <View style={styles.clinic}>
-          <View style={styles.dot} />
+          {logo ? <Image source={{ uri: logo }} resizeMode="contain" style={styles.logo} /> : <View style={styles.dot} />}
           <Text variant="label">{brand.clinicName}</Text>
         </View>
         <Text variant="display">
@@ -55,6 +57,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     backgroundColor: colors.surface,
   },
+  logo: { width: 28, height: 28 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
   form: { gap: space.lg, marginTop: space.sm },
   footer: { marginTop: 'auto' },

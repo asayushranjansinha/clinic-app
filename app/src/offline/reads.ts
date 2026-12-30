@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import type { AppointmentStatus } from '@clinic/shared';
-import { ApiError, checkConnection, isOffline, OFFLINE_MESSAGE, request, type RequestOptions } from '@/api/client';
+import { ApiError, checkConnection, fetchFile, isOffline, OFFLINE_MESSAGE, request, type RequestOptions } from '@/api/client';
 import type {
   Account,
   Appointment,
@@ -13,6 +13,7 @@ import type {
   PatientRecord,
   Setup,
 } from '@/api/types';
+import { toBase64 } from '@/files/base64';
 import { sessionStore } from '@/session/session-store';
 import type { OfflineInputs, OfflineType } from './changes';
 import { connection } from './connection';
@@ -79,6 +80,17 @@ export const readClinic = (): Promise<Clinic> =>
     },
     () => saved.get<Clinic>('/v1/clinic'),
   );
+
+/** A logo never changes under the same id, so a saved copy is as good as the server's. */
+export async function readLogo(id: string): Promise<string> {
+  const key = `logo:${id}`;
+  const copy = saved.get<string>(key);
+  if (copy) return copy;
+  const { bytes, type } = await fetchFile('/v1/clinic/logo');
+  const logo = `data:${type};base64,${toBase64(bytes)}`;
+  saved.put(key, logo);
+  return logo;
+}
 
 export const readLatestPrescription = (patientId: string): Promise<LatestPrescription> =>
   read(`/v1/patients/${patientId}/prescription`);
@@ -215,7 +227,7 @@ export async function readSlots(doctorId: string, date: string): Promise<OpenSes
 
 export const readRecord = async (patientId: string): Promise<PatientRecord> =>
   showRecord(
-    await readAbout<PatientRecord>(patientId, 'record', { today: '', visits: [], treatments: [], conditions: [], prescriptions: [] }),
+    await readAbout<PatientRecord>(patientId, 'record', { today: '', visits: [], treatments: [], conditions: [], prescriptions: [], files: [] }),
     patientId,
     outbox.waiting(),
     known,

@@ -6,6 +6,8 @@ import type {
   BookingMode,
   ChartKind,
   DoctorHours,
+  FileKind,
+  FileType,
   FormField,
   Medicine,
   PaymentMode,
@@ -45,6 +47,8 @@ export interface Clinic {
   phone: string;
   address: string;
   specialties: string[];
+  /** Changes whenever the logo does. Null without one. */
+  logoId: string | null;
 }
 
 /** What the owner can change about the clinic. */
@@ -191,6 +195,19 @@ export interface ChartCondition {
   note: string | null;
 }
 
+/** A photo, scan or document in a patient's record. */
+export interface PatientFile {
+  id: string;
+  visitId: string | null;
+  kind: FileKind;
+  title: string | null;
+  type: FileType;
+  addedOn: string;
+  addedBy: { id: string; name: string };
+  /** Whether the patient can open it. */
+  shared: boolean;
+}
+
 export interface PatientRecord {
   today: string;
   /** The latest first. */
@@ -199,6 +216,8 @@ export interface PatientRecord {
   conditions: ChartCondition[];
   /** The current one of each visit, the latest first. */
   prescriptions: Prescription[];
+  /** The newest first. */
+  files: PatientFile[];
   /** Set when the phone has no saved copy, so earlier history may exist. */
   incomplete?: true;
 }

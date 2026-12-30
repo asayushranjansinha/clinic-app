@@ -4,12 +4,14 @@ import '@/polyfills';
 import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
 import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
 import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { queryClient } from '@/api/query-client';
+import { forgetTemporaryFiles } from '@/files/temporary';
 import { Sync } from '@/offline/sync';
 import { AppLock } from '@/session/app-lock';
 import { sessionStore } from '@/session/session-store';
@@ -17,13 +19,6 @@ import { usePermissions, useSessionState } from '@/session/use-session';
 import { colors } from '@/ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    // A refusal will not change on a retry, and a lost connection is watched for elsewhere.
-    queries: { retry: false },
-  },
-});
 
 export default function RootLayout() {
   const [fontsReady, fontError] = useFonts({
@@ -42,6 +37,8 @@ export default function RootLayout() {
   useEffect(() => {
     // The next person on this phone must never see the last one's data.
     if (state.status === 'signedOut') queryClient.clear();
+    // Also at every start, for a file that was open or being shared when the app was closed.
+    if (state.status !== 'signedIn') forgetTemporaryFiles();
   }, [state.status]);
 
   if (!ready) return null;
@@ -68,7 +65,11 @@ export default function RootLayout() {
             <Stack.Screen name="patients/[id]/treatments/new" />
             <Stack.Screen name="patients/[id]/treatments/[treatmentId]" />
             <Stack.Screen name="patients/[id]/visits/write" />
-            <Stack.Screen name="patients/[id]/visits/[visitId]" />
+            <Stack.Screen name="patients/[id]/visits/[visitId]/index" />
+            <Stack.Screen name="patients/[id]/visits/[visitId]/prescription" />
+            <Stack.Screen name="patients/[id]/files/index" />
+            <Stack.Screen name="patients/[id]/files/new" />
+            <Stack.Screen name="patients/[id]/files/[fileId]" />
           </Stack.Protected>
           <Stack.Protected guard={may('schedule.manage')}>
             <Stack.Screen name="unsent" />
@@ -101,6 +102,7 @@ export default function RootLayout() {
           <Stack.Protected guard={may('settings.manage')}>
             <Stack.Screen name="clinic/index" />
             <Stack.Screen name="clinic/details" />
+            <Stack.Screen name="clinic/logo" />
             <Stack.Screen name="clinic/specialties" />
             <Stack.Screen name="clinic/services/index" />
             <Stack.Screen name="clinic/services/[id]" />

@@ -9,6 +9,8 @@ const schema = z.object({
   DATABASE_URL: z.url(),
   /** Signs access tokens and login code hashes. */
   SERVER_SECRET: z.string().min(32),
+  /** Where uploaded files are kept. Back it up together with the database. */
+  FILES_DIR: z.string().min(1).default('storage'),
   /** Set when a reverse proxy in front of the server supplies the client address. */
   TRUST_PROXY: z.stringbool().default(false),
 });

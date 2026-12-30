@@ -23,7 +23,7 @@ const TABLES = `
   );`;
 
 /** Raised whenever a reply of the server changes shape, so an updated app never reads an old copy. */
-const COPIES_VERSION = 2;
+const COPIES_VERSION = 3;
 
 let open: SQLiteDatabase | null = null;
 

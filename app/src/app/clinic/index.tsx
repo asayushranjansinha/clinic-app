@@ -2,7 +2,7 @@
 
 import { specialtyName } from '@clinic/shared';
 import { useRouter } from 'expo-router';
-import { Building2, IndianRupee, Stethoscope } from 'lucide-react-native';
+import { Building2, Image as ImageIcon, IndianRupee, Stethoscope } from 'lucide-react-native';
 import { useClinicSettings } from '@/api/queries';
 import { Pending } from '@/ui/feedback';
 import { List, Row } from '@/ui/list';
@@ -32,6 +32,12 @@ export default function ClinicSettingsScreen() {
             title="Clinic details"
             detail={clinic.name}
             onPress={() => router.push('/clinic/details')}
+          />
+          <Row
+            icon={ImageIcon}
+            title="Logo"
+            detail={clinic.logoId ? 'Shown in the app and on printed pages' : 'None yet'}
+            onPress={() => router.push('/clinic/logo')}
           />
         </List>
       ) : (

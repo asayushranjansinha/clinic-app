@@ -65,8 +65,8 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | D3 | Record a visit by tapping, without typing | Built |
 | D4 | Several treatments in one visit | Built |
 | D5 | Prescriptions from the doctor's own sets of medicines, as PDF | Built |
-| D6 | Upload scans, photos and reports, and share them with the patient | Planned |
-| D7 | Private notes the patient never sees | Planned |
+| D6 | Upload scans, photos and reports, and share them with the patient | Built |
+| D7 | Private notes the patient never sees | Built |
 | D8 | Set the next visit while finishing this one | Built |
 | D9 | Set working hours and time off | Built |
 | D10 | Mark lasting conditions on a chart, such as a missing tooth or a skin lesion | Built |
@@ -85,7 +85,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | O3 | Daily collection by cash, UPI and card | Built |
 | O4 | Discounts, refunds and cancelled payments | Built |
 | O5 | Add and remove staff, set roles, sign out a lost phone | Built |
-| O6 | Price list, clinic details and logo | Planned (prices and details work; the logo comes with file uploads) |
+| O6 | Price list, clinic details and logo | Built |
 | O7 | Log of who changed what | Built |
 | O8 | Monthly reports: income, new patients, missed visits, by doctor | **Suggested** |
 | O9 | Download all clinic data | **Suggested** |
@@ -347,7 +347,7 @@ Operations that write take a short database lock, so change numbers always becom
 |---|---|
 | Today's list and patient history | Signing in for the first time |
 | New patient, visit notes, prescriptions, visit steps | Voids, refunds, discounts, cash close |
-| Recording a payment; printing and sharing PDFs | Staff and settings changes |
+| Recording a payment; printing and sharing PDFs | Staff and settings changes; adding or opening a file |
 | Requesting a booking (shown as "not confirmed") | Sending messages, saving a set of medicines |
 
 How it works:
@@ -483,7 +483,8 @@ Each code costs money, so the server counts them before sending. All numbers are
 | `POST /v1/operations` | Send one or more queued changes |
 | `GET /v1/sync?after=<seq>` | Fetch what is new |
 | `GET /v1/live` | WebSocket signal only, no patient data |
-| `POST /v1/files`, `GET /v1/files/:id` | Upload and view, with a permission check each time |
+| `POST /v1/patients/:id/files`, `GET /v1/files/:id` | Add and open a file of a patient, with a permission check each time (doctors) |
+| `POST /v1/clinic/logo`, `GET /v1/clinic/logo` | Set the logo (owner) and show it (public) |
 | `POST /v1/patient-auth/code`, `/verify` | Patient sign in |
 | `GET /v1/me/...`, `POST /v1/me/appointments` | Patient records and booking |
 | `GET /v1/doctors` | Doctors with their weekly hours and coming time off (staff) |
@@ -505,7 +506,10 @@ Each code costs money, so the server counts them before sending. All numbers are
 - HTTPS only. The database is not reachable from the internet.
 - Login and API rate limits. Every query uses parameters.
 - Encrypted disk, encrypted backups, encrypted copy on the phone.
-- Private files, opened only through the server. File type and size are checked.
+- Private files, opened only through the server. The type is read from the content, not the name: JPEG, PNG or PDF, up to 15 MB (logo 2 MB).
+- Files sit in one folder on the server (`FILES_DIR`) under random names, not in the database. The folder and the database are backed up together, as each is useless without the other.
+- The phone sends photos without their place or camera details. It keeps no copy of a file after its page closes, and does not open it without a connection.
+- A document is shown with scripts off and cannot lead to another page.
 - Secrets live in the server's environment, never in the app or the code.
 - Acceptances of the terms are kept as proof and cannot be edited by the server.
 - Every reply carries safe browser headers, and only fields listed in its schema.

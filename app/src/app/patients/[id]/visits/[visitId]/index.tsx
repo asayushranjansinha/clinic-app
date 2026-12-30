@@ -3,6 +3,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { usePatient, useRecord } from '@/api/queries';
 import { VisitNotes } from '@/clinical/visit-notes';
+import { PatientFiles } from '@/files/patient-files';
 import { VisitPrescription } from '@/prescriptions/visit-prescription';
 import { Pending } from '@/ui/feedback';
 import { Screen } from '@/ui/screen';
@@ -29,6 +30,13 @@ export default function VisitScreen() {
             patient={patient.data.patient}
             visit={visit}
             prescription={record.data.prescriptions.find((one) => one.visitId === visitId)}
+          />
+          <PatientFiles
+            patientId={id}
+            visitId={visitId}
+            files={record.data.files}
+            today={record.data.today}
+            canAdd={!patient.data.patient.archived}
           />
         </VisitNotes>
       )}

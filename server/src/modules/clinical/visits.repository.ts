@@ -31,6 +31,13 @@ export async function lockVisit(tx: Queryable, id: string): Promise<Visit | null
   return rows[0] ?? null;
 }
 
+export async function findVisitPatient(db: Queryable, visitId: string): Promise<string | null> {
+  const { rows } = await db.query<{ patientId: string }>('SELECT patient_id AS "patientId" FROM visits WHERE id = $1', [
+    visitId,
+  ]);
+  return rows[0]?.patientId ?? null;
+}
+
 export async function findReturnDay(db: Queryable, visitId: string): Promise<string | null> {
   const { rows } = await db.query<{ returnBy: string | null }>('SELECT return_by AS "returnBy" FROM visits WHERE id = $1', [
     visitId,

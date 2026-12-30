@@ -7,6 +7,8 @@ import type { Pool } from '../../db/pool.ts';
 import { findPatient } from '../patients/patients.repository.ts';
 import type { Condition, LatestPrescription, Setup, Treatment, Visit } from './clinical.schemas.ts';
 import { listConditions } from './conditions.repository.ts';
+import { listPatientFiles } from '../files/files.repository.ts';
+import type { PatientFile } from '../files/files.schemas.ts';
 import * as prescriptionStore from './prescriptions.repository.ts';
 import { findVisitForm, listServices } from './setups.repository.ts';
 import { listTreatments } from './treatments.repository.ts';
@@ -25,16 +27,18 @@ export async function getRecord(
   treatments: Treatment[];
   conditions: Condition[];
   prescriptions: Prescription[];
+  files: PatientFile[];
 }> {
   if (!(await findPatient(db, patientId))) throw new AppError('not_found', 'We could not find that patient.');
-  const [{ today }, visits, treatments, conditions, prescriptions] = await Promise.all([
+  const [{ today }, visits, treatments, conditions, prescriptions, files] = await Promise.all([
     clinicNow(db),
     listVisits(db, patientId, RECORD_VISITS),
     listTreatments(db, patientId),
     listConditions(db, patientId),
     prescriptionStore.listPrescriptions(db, patientId),
+    listPatientFiles(db, patientId),
   ]);
-  return { today, visits, treatments, conditions, prescriptions };
+  return { today, visits, treatments, conditions, prescriptions, files };
 }
 
 /** The newest prescription, for printing. */

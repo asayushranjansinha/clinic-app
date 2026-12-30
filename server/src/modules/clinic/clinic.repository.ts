@@ -6,7 +6,7 @@ import type { ClinicDetails, ClinicSettings } from './clinic.schemas.ts';
 /** The clinic is a single row without an id of its own, so its log entries share this one. */
 export const CLINIC_ID = '00000000-0000-0000-0000-000000000000';
 
-const COLUMNS = 'name, phone, address, specialties, upi_id AS "upiId", version';
+const COLUMNS = 'name, phone, address, specialties, logo_file_id AS "logoId", upi_id AS "upiId", version';
 
 export async function findClinic(db: Queryable): Promise<ClinicSettings | null> {
   const { rows } = await db.query<ClinicSettings>(`SELECT ${COLUMNS} FROM clinic_settings`);

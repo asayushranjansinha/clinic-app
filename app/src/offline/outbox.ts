@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import { uuidv7 } from '@clinic/shared';
-import { ApiError } from '@/api/client';
+import { ApiError, OFFLINE_MESSAGE } from '@/api/client';
 import { sessionStore } from '@/session/session-store';
 import type { Change, OfflineInputs, OfflineType } from './changes';
 import { connection } from './connection';
@@ -72,6 +72,12 @@ class Outbox {
       this.remove(id);
       throw refusal;
     }
+  }
+
+  /** Sends what is waiting, or throws. For what may build on an earlier change. */
+  async sendFirst(): Promise<void> {
+    if (this.waiting().length > 0) await this.send();
+    if (this.waiting().length > 0) throw new ApiError('offline', OFFLINE_MESSAGE);
   }
 
   /** Sends what is waiting, in order. Calls made meanwhile share the same round. */
