@@ -1,9 +1,37 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import type { Queryable } from '../../db/pool.ts';
-import type { Clinic } from './clinic.schemas.ts';
+import type { ClinicDetails, ClinicSettings } from './clinic.schemas.ts';
 
-export async function findClinic(db: Queryable): Promise<Clinic | null> {
-  const { rows } = await db.query<Clinic>('SELECT name, phone, address, specialties FROM clinic_settings');
+const COLUMNS = 'name, phone, address, specialties, upi_id AS "upiId", version';
+
+export async function findClinic(db: Queryable): Promise<ClinicSettings | null> {
+  const { rows } = await db.query<ClinicSettings>(`SELECT ${COLUMNS} FROM clinic_settings`);
+  return rows[0] ?? null;
+}
+
+export async function updateDetails(tx: Queryable, details: ClinicDetails): Promise<ClinicSettings> {
+  const { rows } = await tx.query<ClinicSettings>(
+    `UPDATE clinic_settings SET name = $1, phone = $2, address = $3, upi_id = $4, version = version + 1,
+            updated_at = now() RETURNING ${COLUMNS}`,
+    [details.name, details.phone, details.address, details.upiId],
+  );
+  return rows[0]!;
+}
+
+export async function updateSpecialties(tx: Queryable, specialties: string[]): Promise<ClinicSettings> {
+  const { rows } = await tx.query<ClinicSettings>(
+    `UPDATE clinic_settings SET specialties = $1, version = version + 1, updated_at = now() RETURNING ${COLUMNS}`,
+    [specialties],
+  );
+  return rows[0]!;
+}
+
+/** A doctor in the team whose specialty is not among these. */
+export async function findDoctorOutside(tx: Queryable, specialties: string[]): Promise<{ name: string } | null> {
+  const { rows } = await tx.query<{ name: string }>(
+    'SELECT name FROM users WHERE is_doctor AND active AND specialty <> ALL ($1) ORDER BY name LIMIT 1',
+    [specialties],
+  );
   return rows[0] ?? null;
 }

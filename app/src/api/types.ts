@@ -44,6 +44,13 @@ export interface Clinic {
   specialties: string[];
 }
 
+/** What the owner can change about the clinic. */
+export interface ClinicSettings extends Clinic {
+  /** Where patients pay by UPI, such as "clinic@bank". */
+  upiId: string | null;
+  version: number;
+}
+
 export interface LegalDocument {
   id: string;
   kind: 'terms' | 'privacy';
@@ -192,6 +199,14 @@ export interface Service {
   sessions: number;
   gapDays: number | null;
   chartKind: ChartKind;
+}
+
+/** A service on the clinic's price list. */
+export interface PricedService extends Service {
+  specialty: string;
+  /** False when the clinic stopped offering it. */
+  active: boolean;
+  version: number;
 }
 
 /** What the signed-in doctor's specialty asks, offers and draws. */

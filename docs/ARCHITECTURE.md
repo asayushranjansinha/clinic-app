@@ -85,13 +85,13 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | O3 | Daily collection by cash, UPI and card | Planned |
 | O4 | Discounts, refunds and cancelled payments | Planned |
 | O5 | Add and remove staff, set roles, sign out a lost phone | Built |
-| O6 | Price list, clinic details and logo | Planned |
+| O6 | Price list, clinic details and logo | Planned (prices and details work; the logo comes with file uploads) |
 | O7 | Log of who changed what | Built |
 | O8 | Monthly reports: income, new patients, missed visits, by doctor | **Suggested** |
 | O9 | Download all clinic data | **Suggested** |
 | O10 | More than one branch | Later |
 | O11 | Expenses and stock | Later |
-| O12 | Choose which specialties the clinic offers, and switch their services and forms on or off | Planned |
+| O12 | Choose which specialties the clinic offers, and switch their services and forms on or off | Built |
 | O13 | Build new visit forms inside the app | Later |
 
 ### Whole app
@@ -473,6 +473,7 @@ Each code costs money, so the server counts them before sending. All numbers are
 | `GET /v1/appointments`, `/:id`, `GET /v1/patients/:id/appointments` | A day's visits, one visit, and a patient's visits (staff) |
 | `GET /v1/patients/:id/record` | Visit notes, readings, treatments and chart (doctors only) |
 | `GET /v1/setup` | The form, services and chart of the signed-in doctor's specialty |
+| `GET /v1/services`, `GET /v1/clinic/settings` | The price list (staff) and the clinic's settings (owner) |
 | `GET /v1/reports/...` | Owner reports |
 | `POST /v1/webhooks/whatsapp` | Delivery updates, signature checked |
 | `GET /health` | Monitoring |

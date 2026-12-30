@@ -53,7 +53,7 @@ export async function createClinic(): Promise<TestClinic> {
 
   const pool = createPool(forDatabase(DATABASE_URL));
   await pool.query(
-    "INSERT INTO clinic_settings (name, phone, specialties) VALUES ('Test Clinic', '+919800000000', '{general}')",
+    "INSERT INTO clinic_settings (name, phone, specialties) VALUES ('Test Clinic', '+919800000000', '{general,dental,physiotherapy}')",
   );
   for (const setup of Object.values(SETUPS)) await installSetup(pool, setup);
   const sent: TestClinic['sent'] = [];

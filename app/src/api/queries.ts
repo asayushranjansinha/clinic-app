@@ -9,16 +9,31 @@ import type {
   Appointment,
   AuditEntry,
   Clinic,
+  ClinicSettings,
   Doctor,
   LegalDocument,
   OpenSession,
   Patient,
   PatientRecord,
+  PricedService,
   Setup,
   StaffMember,
 } from './types';
 
 export const useClinic = () => useQuery({ queryKey: ['clinic'], queryFn: () => request<Clinic>('/v1/clinic') });
+
+export const useClinicSettings = () =>
+  useQuery({
+    queryKey: ['clinic', 'settings'],
+    queryFn: () => sessionStore.call<ClinicSettings>('/v1/clinic/settings'),
+  });
+
+/** The clinic's price list, including what it no longer offers. */
+export const useServices = () =>
+  useQuery({
+    queryKey: ['services'],
+    queryFn: async () => (await sessionStore.call<{ services: PricedService[] }>('/v1/services')).services,
+  });
 
 export const useLegalDocuments = () =>
   useQuery({

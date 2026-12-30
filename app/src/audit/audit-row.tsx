@@ -2,6 +2,7 @@
 
 import {
   BellRing,
+  Building2,
   CalendarCheck,
   CalendarClock,
   CalendarOff,
@@ -12,6 +13,7 @@ import {
   Clock,
   NotebookPen,
   ScanLine,
+  Tag,
   KeyRound,
   DoorOpen,
   type LucideIcon,
@@ -56,6 +58,12 @@ const ACTIONS: Record<string, { icon: LucideIcon; describe: (name: string) => st
   'treatment.stopped': { icon: ClipboardPen, describe: (name) => `Stopped a treatment of ${name}` },
   'condition.added': { icon: ScanLine, describe: (name) => `Marked a condition for ${name}` },
   'condition.removed': { icon: ScanLine, describe: (name) => `Removed a condition of ${name}` },
+  'clinic.updated': { icon: Building2, describe: () => "Changed the clinic's details" },
+  'clinic.specialties_changed': { icon: Building2, describe: () => "Changed the clinic's specialties" },
+  'service.added': { icon: Tag, describe: (name) => `Added ${name} to the price list` },
+  'service.updated': { icon: Tag, describe: (name) => `Changed ${name} on the price list` },
+  'service.archived': { icon: Tag, describe: (name) => `Stopped offering ${name}` },
+  'service.restored': { icon: Tag, describe: (name) => `Offers ${name} again` },
   'patient.added': { icon: UserPlus, describe: (name) => `Registered ${name}` },
   'patient.updated': { icon: Pencil, describe: (name) => `Changed ${name}'s details` },
   'patient.archived': { icon: UserRoundX, describe: (name) => `Removed ${name} from the patient list` },

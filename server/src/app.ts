@@ -14,6 +14,7 @@ import { legalRoutes } from './modules/legal/legal.routes.ts';
 import { operationsRoutes } from './modules/operations/operations.routes.ts';
 import { patientsRoutes } from './modules/patients/patients.routes.ts';
 import { scheduleRoutes } from './modules/schedule/schedule.routes.ts';
+import { servicesRoutes } from './modules/services/services.routes.ts';
 import { staffRoutes } from './modules/staff/staff.routes.ts';
 import { apiDocs } from './plugins/api-docs.ts';
 import { authentication } from './plugins/authentication.ts';
@@ -64,6 +65,7 @@ export async function buildApp({ config, pool, sendCode }: AppDeps): Promise<Fas
       await v1.register(authentication);
       await v1.register(authRoutes, { sendCode });
       await v1.register(clinicRoutes);
+      await v1.register(servicesRoutes);
       await v1.register(legalRoutes);
       await v1.register(operationsRoutes);
       await v1.register(patientsRoutes);

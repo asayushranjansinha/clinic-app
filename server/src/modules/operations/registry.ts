@@ -2,9 +2,11 @@
 
 import * as appointments from '../appointments/appointments.operations.ts';
 import * as treatments from '../clinical/treatments.operations.ts';
+import * as clinic from '../clinic/clinic.operations.ts';
 import { saveVisit } from '../clinical/visits.operations.ts';
 import * as patients from '../patients/patients.operations.ts';
 import * as schedule from '../schedule/schedule.operations.ts';
+import * as services from '../services/services.operations.ts';
 import * as staff from '../staff/staff.operations.ts';
 import type { Operation } from './operation.ts';
 
@@ -26,6 +28,10 @@ export const operations = new Map<string, Operation<any>>([
   ['set_treatment_status', treatments.setTreatmentStatus],
   ['add_condition', treatments.addCondition],
   ['remove_condition', treatments.removeCondition],
+  ['update_clinic', clinic.updateClinic],
+  ['set_specialties', clinic.setSpecialties],
+  ['add_service', services.addService],
+  ['update_service', services.updateService],
   ['add_staff', staff.addStaff],
   ['update_staff', staff.updateStaff],
   ['reset_staff_password', staff.resetStaffPassword],
