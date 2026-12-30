@@ -9,7 +9,7 @@ import { lockAppointment, setStatus } from '../appointments/appointments.reposit
 import { operation } from '../operations/operation.ts';
 import { findPatient } from '../patients/patients.repository.ts';
 import type { Session } from '../sessions/sessions.schemas.ts';
-import { type SaveVisitInput, saveVisitInput, type Visit } from './clinical.schemas.ts';
+import { type SaveVisitInput, saveVisitInput, shareVisitInput, type Visit } from './clinical.schemas.ts';
 import { findVisitForm } from './setups.repository.ts';
 import { lockTreatment } from './treatments.repository.ts';
 import * as visits from './visits.repository.ts';
@@ -46,6 +46,26 @@ export const saveVisit = operation({
       after: summaryOf(after),
     });
     return { version: after.version };
+  },
+});
+
+/** Once shared, later corrections reach the patient too. */
+export const shareVisit = operation({
+  permission: 'clinical.write',
+  input: shareVisitInput,
+  async run({ tx, session, audit }, { id, shared }) {
+    const visit = await visits.lockVisit(tx, id);
+    if (!visit) throw new AppError('not_found', 'We could not find these notes.');
+    if (visit.doctor.id !== session.user.id) throw new AppError('not_allowed', `Only ${visit.doctor.name} can share these notes.`);
+    if (visit.shared === shared) return {};
+    if (shared && !visit.finished) throw new AppError('conflict', 'Finish the visit first, then share it.');
+    if (shared && !visit.patientSummary && visit.readings.length === 0) {
+      throw new AppError('conflict', 'There is nothing to share yet. Write a note for the patient first.');
+    }
+    await visits.setShared(tx, id, shared);
+    const action = shared ? 'visit.shared' : 'visit.unshared';
+    await audit({ action, entity: 'patient', entityId: visit.patientId, before: { id, shared: !shared }, after: { id, shared } });
+    return {};
   },
 });
 

@@ -31,6 +31,8 @@ export interface TestClinic {
   sent: { phone: string; code: string }[];
   addUser(phone: string, roles?: Partial<Roles>): Promise<string>;
   call(method: 'GET' | 'POST', url: string, options?: { token?: string; body?: unknown; ip?: string }): Promise<Reply>;
+  /** Sends a file with its details, as a phone does. */
+  upload(url: string, fields: Record<string, string>, bytes: Buffer, token: string | null): Promise<Reply>;
   /** Signs staff in and accepts the current terms, as the app does. */
   signIn(phone: string): Promise<Tokens>;
   /** Signs a patient in with a code and accepts the current terms. */
@@ -95,6 +97,23 @@ export async function createClinic(): Promise<TestClinic> {
     sent,
     call,
     acceptTerms,
+    async upload(url, fields, bytes, token) {
+      const form = new FormData();
+      // Phones may send the file before its details, so the order must not matter.
+      form.append('file', new Blob([new Uint8Array(bytes)]), 'whatever.exe');
+      for (const [name, value] of Object.entries(fields)) form.append(name, value);
+      const encoded = new Response(form);
+      const response = await app.inject({
+        method: 'POST',
+        url,
+        headers: {
+          'content-type': encoded.headers.get('content-type')!,
+          ...(token && { authorization: `Bearer ${token}` }),
+        },
+        payload: Buffer.from(await encoded.arrayBuffer()),
+      });
+      return { status: response.statusCode, body: response.json() };
+    },
     async addUser(phone, roles = {}) {
       const id = uuidv7();
       const staff = roles.isOwner || roles.isDoctor || roles.isReception;

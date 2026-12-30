@@ -43,28 +43,8 @@ async function expect(status: number, type: string, input: object, token = docto
   assert.equal(reply.status, status, JSON.stringify(reply.body));
 }
 
-async function upload(
-  path: string,
-  fields: Record<string, string>,
-  bytes: Buffer,
-  token: string | null = doctor,
-): Promise<{ status: number; body: any }> {
-  const form = new FormData();
-  // Phones may send the file before its details, so the order must not matter.
-  form.append('file', new Blob([new Uint8Array(bytes)]), 'whatever.exe');
-  for (const [name, value] of Object.entries(fields)) form.append(name, value);
-  const encoded = new Response(form);
-  const reply = await clinic.app.inject({
-    method: 'POST',
-    url: path,
-    headers: {
-      'content-type': encoded.headers.get('content-type')!,
-      ...(token && { authorization: `Bearer ${token}` }),
-    },
-    payload: Buffer.from(await encoded.arrayBuffer()),
-  });
-  return { status: reply.statusCode, body: reply.json() };
-}
+const upload = (path: string, fields: Record<string, string>, bytes: Buffer, token: string | null = doctor) =>
+  clinic.upload(path, fields, bytes, token);
 
 const open = (path: string, token?: string) =>
   clinic.app.inject({ method: 'GET', url: path, headers: token ? { authorization: `Bearer ${token}` } : {} });

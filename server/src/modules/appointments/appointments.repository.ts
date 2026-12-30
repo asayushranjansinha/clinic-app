@@ -97,6 +97,14 @@ export async function isExpected(db: Queryable, patientId: string): Promise<bool
   return Boolean(rowCount);
 }
 
+/** Gives back the times a patient asked for but was never given. */
+export async function cancelRequestsOf(tx: Queryable, patientId: string, at: Date): Promise<void> {
+  const { rows } = await tx.query<{ id: string }>("SELECT id FROM appointments WHERE patient_id = $1 AND status = 'requested'", [
+    patientId,
+  ]);
+  for (const { id } of rows) await setStatus(tx, id, 'cancelled', at);
+}
+
 /** Where a visit sits in the day. */
 export interface Place {
   date: string;

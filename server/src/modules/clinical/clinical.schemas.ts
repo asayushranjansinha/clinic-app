@@ -1,34 +1,17 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { MEDICINE_FOOD, MEDICINE_TIMES, type MedicineFood, type MedicineTime, READINGS, type ReadingName } from '@clinic/shared';
+import { MEDICINE_FOOD, MEDICINE_TIMES, type MedicineFood, type MedicineTime } from '@clinic/shared';
 import { z } from 'zod';
 import { patientFileSchema } from '../files/files.schemas.ts';
+import { answers, formField } from './form.schemas.ts';
+import { historySchema } from './history.schemas.ts';
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const day = z.iso.date();
 const chartKind = z.enum(['none', 'teeth', 'body']);
 const treatmentStatus = z.enum(['proposed', 'active', 'finished', 'stopped']);
-const readingName = z.enum(Object.keys(READINGS) as [ReadingName, ...ReadingName[]]);
 
-const answer = z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]);
-const answers = z.record(z.string(), answer);
 const reading = z.object({ type: z.string(), value: z.number() });
-
-const fieldBase = z.object({ key: z.string(), label: z.string() });
-const formField = z.discriminatedUnion('type', [
-  fieldBase.extend({ type: z.literal('text'), long: z.boolean().optional() }),
-  fieldBase.extend({
-    type: z.literal('number'),
-    unit: z.string().optional(),
-    min: z.number().optional(),
-    max: z.number().optional(),
-  }),
-  fieldBase.extend({ type: z.literal('yes_no') }),
-  fieldBase.extend({ type: z.literal('choice'), options: z.array(z.string()) }),
-  fieldBase.extend({ type: z.literal('choices'), options: z.array(z.string()) }),
-  fieldBase.extend({ type: z.literal('date') }),
-  fieldBase.extend({ type: z.literal('reading'), reading: readingName }),
-]);
 
 export const saveVisitInput = z.object({
   id: z.uuid(),
@@ -46,6 +29,9 @@ export const saveVisitInput = z.object({
   work: z.array(z.object({ treatmentId: z.uuid(), workDone: text(1000).nullable() })).max(20),
   finish: z.boolean(),
 });
+
+/** Shows the summary and readings to the patient, or hides them again. */
+export const shareVisitInput = z.object({ id: z.uuid(), shared: z.boolean() });
 
 const plan = {
   sessionsPlanned: z.int().min(1).max(100),
@@ -128,6 +114,8 @@ export const visitSchema = z.object({
   readings: z.array(reading),
   notes: z.string().nullable(),
   patientSummary: z.string().nullable(),
+  /** Whether the patient sees the summary and readings. */
+  shared: z.boolean(),
   returnBy: z.string().nullable(),
   work: z.array(
     z.object({
@@ -172,6 +160,7 @@ export const recordReply = z.object({
   prescriptions: z.array(prescriptionSchema),
   /** The newest first. */
   files: z.array(patientFileSchema),
+  history: historySchema,
 });
 export const setupReply = z.object({
   fields: z.array(formField),

@@ -25,8 +25,8 @@ export async function addPatientFile(
   { id, kind, title, visitId }: NewFileFields,
   upload: Upload,
 ): Promise<void> {
-  const about = { id, patientId, visitId: visitId ?? null, kind, title: title || null };
-  await keep(deps, session, about, upload, async (tx) => {
+  const about = { id, patientId, visitId: visitId ?? null, kind, title: title || null, shared: false };
+  await storeFile(deps, session, about, upload, async (tx) => {
     if (!(await findPatient(tx, patientId))) throw new AppError('not_found', 'We could not find that patient.');
     if (visitId && (await findVisitPatient(tx, visitId)) !== patientId) {
       throw new AppError('not_found', 'We could not find that visit.');
@@ -36,8 +36,8 @@ export async function addPatientFile(
 }
 
 export async function setLogo(deps: FileDeps, session: Session, id: string, upload: Upload): Promise<void> {
-  const about = { id, patientId: null, visitId: null, kind: 'logo', title: null };
-  await keep(
+  const about = { id, patientId: null, visitId: null, kind: 'logo', title: null, shared: false };
+  await storeFile(
     deps,
     session,
     about,
@@ -63,10 +63,10 @@ export async function getLogo(db: Pool): Promise<files.StoredFile> {
  * Stores a file and its details together. Sending the same file again after a lost reply
  * changes nothing. `check` runs first and says what to write in the activity log.
  */
-async function keep(
+export async function storeFile(
   { db, storage }: FileDeps,
   session: Session,
-  about: Pick<files.NewFile, 'id' | 'patientId' | 'visitId' | 'kind' | 'title'>,
+  about: Pick<files.NewFile, 'id' | 'patientId' | 'visitId' | 'kind' | 'title' | 'shared'>,
   { bytes, type }: Upload,
   check: (tx: Queryable) => Promise<NewAuditEntry>,
   afterwards: (tx: Queryable) => Promise<void> = async () => {},

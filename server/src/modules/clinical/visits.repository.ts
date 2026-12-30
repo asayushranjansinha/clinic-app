@@ -8,7 +8,7 @@ import type { SaveVisitInput, Visit } from './clinical.schemas.ts';
 const SELECT = `SELECT v.id, v.version, v.patient_id AS "patientId", v.appointment_id AS "appointmentId",
     json_build_object('id', d.id, 'name', d.name) AS doctor, (v.started_at AT TIME ZONE ${ZONE})::date AS date,
     v.finished_at IS NOT NULL AS finished, coalesce(f.fields, '[]') AS fields, v.form_answers AS answers, v.notes,
-    v.patient_summary AS "patientSummary", v.return_by AS "returnBy",
+    v.patient_summary AS "patientSummary", v.return_by AS "returnBy", v.shared_at IS NOT NULL AS shared,
     coalesce((SELECT json_agg(json_build_object('type', r.reading_type, 'value', r.reading_value))
               FROM health_readings r WHERE r.visit_id = v.id), '[]') AS readings,
     coalesce((SELECT json_agg(json_build_object('treatmentId', t.id, 'title', t.title,
@@ -43,6 +43,10 @@ export async function findReturnDay(db: Queryable, visitId: string): Promise<str
     visitId,
   ]);
   return rows[0]?.returnBy ?? null;
+}
+
+export async function setShared(tx: Queryable, id: string, shared: boolean): Promise<void> {
+  await tx.query('UPDATE visits SET shared_at = CASE WHEN $2 THEN now() END WHERE id = $1', [id, shared]);
 }
 
 export async function insertVisit(

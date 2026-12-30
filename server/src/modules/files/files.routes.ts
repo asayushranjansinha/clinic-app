@@ -2,12 +2,11 @@
 
 import multipart from '@fastify/multipart';
 import { MAX_FILE_MB, MAX_LOGO_MB } from '@clinic/shared';
-import type { FastifyReply } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { requirePermission } from '../../plugins/authentication.ts';
-import type { StoredFile } from './files.repository.ts';
 import { fileParams, newFileFields, newLogoFields, uploadReply } from './files.schemas.ts';
 import { addPatientFile, getLogo, getPatientFile, setLogo } from './files.service.ts';
+import { sendFile } from './send-file.ts';
 import { readUpload } from './upload.ts';
 
 const tags = ['Files'];
@@ -15,9 +14,6 @@ const tags = ['Files'];
 export const filesRoutes: FastifyPluginAsyncZod = async (app) => {
   await app.register(multipart);
   const deps = { db: app.db, storage: app.storage };
-
-  const send = async (reply: FastifyReply, { key, type }: StoredFile) =>
-    reply.type(type).header('cache-control', 'private, no-store').send(await app.storage.read(key));
 
   app.post(
     '/patients/:id/files',
@@ -39,7 +35,7 @@ export const filesRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/files/:id',
     { preHandler: requirePermission('clinical.read'), schema: { tags, params: fileParams } },
-    async (request, reply) => send(reply, await getPatientFile(app.db, request.params.id)),
+    async (request, reply) => sendFile(reply, app.storage, await getPatientFile(app.db, request.params.id)),
   );
 
   app.post(
@@ -58,6 +54,6 @@ export const filesRoutes: FastifyPluginAsyncZod = async (app) => {
 
   /** Shown before anyone signs in, like the clinic's name. */
   app.get('/clinic/logo', { config: { public: true }, schema: { tags } }, async (_request, reply) =>
-    send(reply, await getLogo(app.db)),
+    sendFile(reply, app.storage, await getLogo(app.db)),
   );
 };

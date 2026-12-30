@@ -21,12 +21,14 @@ export interface NewFile extends StoredFile {
   size: number;
   hash: Buffer;
   uploadedBy: string;
+  /** Whether the patient can open it from the start. */
+  shared: boolean;
 }
 
 export async function insertFile(tx: Queryable, file: NewFile): Promise<void> {
   await tx.query(
-    `INSERT INTO files (id, patient_id, visit_id, kind, title, storage_key, mime, bytes, sha256, uploaded_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+    `INSERT INTO files (id, patient_id, visit_id, kind, title, storage_key, mime, bytes, sha256, uploaded_by, shared_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CASE WHEN $11 THEN now() END)`,
     [
       file.id,
       file.patientId,
@@ -38,6 +40,7 @@ export async function insertFile(tx: Queryable, file: NewFile): Promise<void> {
       file.size,
       file.hash,
       file.uploadedBy,
+      file.shared,
     ],
   );
 }

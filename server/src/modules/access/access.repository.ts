@@ -131,6 +131,8 @@ export async function moveContents(tx: Queryable, fromId: string, toId: string):
             gender = coalesce(t.gender, f.gender), whatsapp_ok = t.whatsapp_ok OR f.whatsapp_ok,
             history_template_id = CASE WHEN t.history_answers IS NULL THEN f.history_template_id ELSE t.history_template_id END,
             history_answers = coalesce(t.history_answers, f.history_answers),
+            history_saved_at = CASE WHEN t.history_answers IS NULL THEN f.history_saved_at ELSE t.history_saved_at END,
+            history_saved_by = CASE WHEN t.history_answers IS NULL THEN f.history_saved_by ELSE t.history_saved_by END,
             allergies = t.allergies || ARRAY(SELECT a FROM unnest(f.allergies) a
               WHERE lower(a) <> ALL (SELECT lower(b) FROM unnest(t.allergies) b))
      FROM patients f WHERE t.id = $2 AND f.id = $1`,

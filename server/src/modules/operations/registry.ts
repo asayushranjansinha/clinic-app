@@ -8,7 +8,8 @@ import * as payments from '../billing/payments.operations.ts';
 import * as clinic from '../clinic/clinic.operations.ts';
 import * as files from '../files/files.operations.ts';
 import * as prescriptions from '../clinical/prescriptions.operations.ts';
-import { saveVisit } from '../clinical/visits.operations.ts';
+import { saveHistory } from '../clinical/history.operations.ts';
+import { saveVisit, shareVisit } from '../clinical/visits.operations.ts';
 import * as patients from '../patients/patients.operations.ts';
 import * as schedule from '../schedule/schedule.operations.ts';
 import * as services from '../services/services.operations.ts';
@@ -32,6 +33,8 @@ export const operations = new Map<string, Operation<any>>([
   ['set_appointment_status', appointments.setAppointmentStatus],
   ['set_appointment_urgent', appointments.setAppointmentUrgent],
   ['save_visit', saveVisit],
+  ['share_visit', shareVisit],
+  ['save_history', saveHistory],
   ['issue_prescription', prescriptions.issuePrescription],
   ['add_prescription_set', prescriptions.addTemplate],
   ['remove_prescription_set', prescriptions.removeTemplate],

@@ -44,6 +44,20 @@ export async function updatePerson(tx: Queryable, { id, relation, details }: New
   );
 }
 
+/** For someone the clinic never met, who leaves with their login. */
+export async function forgetNumber(tx: Queryable, id: string): Promise<void> {
+  await tx.query('UPDATE patients SET phone = NULL, whatsapp_ok = false WHERE id = $1', [id]);
+}
+
+/** The row stays, because the activity log points to it, but nothing in it says who this was. */
+export async function closeLogin(tx: Queryable, userId: string): Promise<void> {
+  await tx.query(
+    `UPDATE users SET name = 'Deleted login', phone = NULL, active = false, version = version + 1, updated_at = now()
+     WHERE id = $1`,
+    [userId],
+  );
+}
+
 /** The activity log names people, and a new login has no name yet. Staff keep the name the owner gave them. */
 export async function nameLogin(tx: Queryable, userId: string, name: string): Promise<void> {
   await tx.query('UPDATE users SET name = $2 WHERE id = $1 AND NOT (is_owner OR is_doctor OR is_reception)', [userId, name]);
