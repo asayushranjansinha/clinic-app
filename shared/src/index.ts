@@ -6,3 +6,8 @@ export * from './roles.ts';
 export * from './specialties.ts';
 export * from './schedule.ts';
 export * from './appointments.ts';
+export * from './readings.ts';
+export * from './forms.ts';
+export * from './charts.ts';
+export * from './treatments.ts';
+export * from './money.ts';

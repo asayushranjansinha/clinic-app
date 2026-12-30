@@ -1,6 +1,17 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import type { AppointmentStatus, BookingMode, DoctorHours, Roles, TimeOff } from '@clinic/shared';
+import type {
+  Answers,
+  AppointmentStatus,
+  BookingMode,
+  ChartKind,
+  DoctorHours,
+  FormField,
+  Reading,
+  Roles,
+  TimeOff,
+  TreatmentStatus,
+} from '@clinic/shared';
 
 export interface Session {
   deviceId: string;
@@ -117,4 +128,75 @@ export interface AuditEntry {
   byName: string | null;
   /** The staff member or patient the change was made to. */
   aboutName: string | null;
+}
+
+export interface Treatment {
+  id: string;
+  version: number;
+  patientId: string;
+  /** Whose work this is. Only doctors of the same specialty move it forward. */
+  specialty: string | null;
+  title: string;
+  chartKind: ChartKind;
+  sites: string[];
+  /** In paise. */
+  price: number;
+  sessionsPlanned: number;
+  /** Counts finished visits only. */
+  sessionsDone: number;
+  gapDays: number | null;
+  status: TreatmentStatus;
+  startedOn: string | null;
+  doctor: { id: string; name: string };
+}
+
+/** What a doctor wrote about one visit. */
+export interface Visit {
+  id: string;
+  version: number;
+  patientId: string;
+  appointmentId: string | null;
+  doctor: { id: string; name: string };
+  date: string;
+  finished: boolean;
+  /** The questions as they were asked that day. */
+  fields: FormField[];
+  answers: Answers;
+  readings: Reading[];
+  notes: string | null;
+  patientSummary: string | null;
+  returnBy: string | null;
+  work: { treatmentId: string; title: string; sessionNo: number; workDone: string | null }[];
+}
+
+export interface ChartCondition {
+  id: string;
+  chartKind: ChartKind;
+  site: string;
+  condition: string;
+  note: string | null;
+}
+
+export interface PatientRecord {
+  today: string;
+  /** The latest first. */
+  visits: Visit[];
+  treatments: Treatment[];
+  conditions: ChartCondition[];
+}
+
+export interface Service {
+  id: string;
+  title: string;
+  price: number;
+  sessions: number;
+  gapDays: number | null;
+  chartKind: ChartKind;
+}
+
+/** What the signed-in doctor's specialty asks, offers and draws. */
+export interface Setup {
+  fields: FormField[];
+  chartKind: ChartKind;
+  services: Service[];
 }

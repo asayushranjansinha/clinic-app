@@ -7,6 +7,7 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { usePatient } from '@/api/queries';
 import type { Patient } from '@/api/types';
 import { PatientVisits } from '@/appointments/patient-visits';
+import { CareSummary } from '@/clinical/care-summary';
 import { describePerson } from '@/patients/describe';
 import { PatientRows } from '@/patients/patient-rows';
 import { usePermissions } from '@/session/use-session';
@@ -27,6 +28,7 @@ export default function PatientScreen() {
       {data ? (
         <>
           <Summary patient={data.patient} />
+          {may('clinical.read') && <CareSummary patientId={id} canAdd={!data.patient.archived} />}
           {may('schedule.manage') && <PatientVisits patientId={id} canBook={!data.patient.archived} />}
           {data.sameNumber.length > 0 && (
             <View style={styles.section}>

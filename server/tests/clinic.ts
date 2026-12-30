@@ -9,6 +9,7 @@ import type { Tokens } from '../src/modules/sessions/sessions.schemas.ts';
 import { loadConfig } from '../src/config.ts';
 import { createPool, type Pool } from '../src/db/pool.ts';
 import { migrate } from '../src/db/migrate.ts';
+import { installSetup, SETUPS } from '../src/setups/index.ts';
 
 export const PASSWORD = 'correct horse battery';
 const passwordHash = await hashPassword(PASSWORD);
@@ -54,6 +55,7 @@ export async function createClinic(): Promise<TestClinic> {
   await pool.query(
     "INSERT INTO clinic_settings (name, phone, specialties) VALUES ('Test Clinic', '+919800000000', '{general}')",
   );
+  for (const setup of Object.values(SETUPS)) await installSetup(pool, setup);
   const sent: TestClinic['sent'] = [];
   const app = await buildApp({
     config: loadConfig({ NODE_ENV: 'test', DATABASE_URL, SERVER_SECRET: 'x'.repeat(32) }),

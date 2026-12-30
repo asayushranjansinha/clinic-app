@@ -5,6 +5,7 @@ import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod
 import type { Config } from './config.ts';
 import type { Pool } from './db/pool.ts';
 import { appointmentsRoutes } from './modules/appointments/appointments.routes.ts';
+import { clinicalRoutes } from './modules/clinical/clinical.routes.ts';
 import { auditRoutes } from './modules/audit/audit.routes.ts';
 import { authRoutes } from './modules/auth/auth.routes.ts';
 import type { CodeSender } from './modules/auth/login-codes.service.ts';
@@ -68,6 +69,7 @@ export async function buildApp({ config, pool, sendCode }: AppDeps): Promise<Fas
       await v1.register(patientsRoutes);
       await v1.register(scheduleRoutes);
       await v1.register(appointmentsRoutes);
+      await v1.register(clinicalRoutes);
       await v1.register(staffRoutes);
       await v1.register(auditRoutes);
     },

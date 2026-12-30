@@ -5,7 +5,18 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useRef } from 'react';
 import { sessionStore } from '@/session/session-store';
 import { request } from './client';
-import type { Appointment, AuditEntry, Clinic, Doctor, LegalDocument, OpenSession, Patient, StaffMember } from './types';
+import type {
+  Appointment,
+  AuditEntry,
+  Clinic,
+  Doctor,
+  LegalDocument,
+  OpenSession,
+  Patient,
+  PatientRecord,
+  Setup,
+  StaffMember,
+} from './types';
 
 export const useClinic = () => useQuery({ queryKey: ['clinic'], queryFn: () => request<Clinic>('/v1/clinic') });
 
@@ -81,6 +92,16 @@ export const usePatient = (id: string) =>
     queryKey: ['patients', id],
     queryFn: () => sessionStore.call<{ patient: Patient; sameNumber: Patient[] }>(`/v1/patients/${id}`),
   });
+
+/** Everything doctors recorded about a patient. Refused to anyone else. */
+export const useRecord = (patientId: string) =>
+  useQuery({
+    queryKey: ['record', patientId],
+    queryFn: () => sessionStore.call<PatientRecord>(`/v1/patients/${patientId}/record`),
+  });
+
+export const useSetup = () =>
+  useQuery({ queryKey: ['setup'], queryFn: () => sessionStore.call<Setup>('/v1/setup') });
 
 export const useAuditLog = () =>
   useQuery({

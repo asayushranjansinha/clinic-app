@@ -11,15 +11,17 @@ interface FieldProps extends TextInputProps {
   hint?: string;
   /** Fixed text before the value, such as a country code. */
   prefix?: string;
+  /** What is wrong with the value. Takes the place of the hint. */
+  problem?: string;
 }
 
-export function Field({ label, hint, prefix, secureTextEntry, ...input }: FieldProps) {
+export function Field({ label, hint, prefix, problem, secureTextEntry, ...input }: FieldProps) {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
   return (
     <View style={styles.wrap}>
       <Text variant="label">{label}</Text>
-      <View style={[styles.box, focused && styles.focused]}>
+      <View style={[styles.box, focused && styles.focused, Boolean(problem) && styles.wrong]}>
         {prefix && <Text color={colors.muted} style={styles.prefix}>{prefix}</Text>}
         <TextInput
           accessibilityLabel={label}
@@ -34,7 +36,7 @@ export function Field({ label, hint, prefix, secureTextEntry, ...input }: FieldP
             setFocused(false);
             input.onBlur?.(event);
           }}
-          style={styles.input}
+          style={[styles.input, input.multiline && styles.multiline]}
         />
         {secureTextEntry && (
           <Pressable
@@ -47,7 +49,9 @@ export function Field({ label, hint, prefix, secureTextEntry, ...input }: FieldP
           </Pressable>
         )}
       </View>
-      {hint && <Text variant="caption" color={colors.muted}>{hint}</Text>}
+      {(problem ?? hint) && (
+        <Text variant="caption" color={problem ? colors.danger : colors.muted}>{problem ?? hint}</Text>
+      )}
     </View>
   );
 }
@@ -65,7 +69,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.raised,
   },
   focused: { borderColor: colors.primary },
+  wrong: { borderColor: colors.danger },
   prefix: { fontSize: 16, marginRight: space.sm },
   // As tall as its box, so the page scrolls the whole box clear of the keyboard.
   input: { flex: 1, alignSelf: 'stretch', fontFamily: fonts.medium, fontSize: 16, color: colors.ink, paddingVertical: space.md },
+  multiline: { minHeight: 96, paddingTop: space.md, textAlignVertical: 'top' },
 });

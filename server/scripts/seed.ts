@@ -4,6 +4,7 @@
 import { uuidv7 } from '@clinic/shared';
 import { hashPassword } from '../src/common/passwords.ts';
 import { createPool, transaction } from '../src/db/pool.ts';
+import { installSetup, SETUPS } from '../src/setups/index.ts';
 
 const { DATABASE_URL, SEED_PASSWORD, NODE_ENV } = process.env;
 if (NODE_ENV === 'production' || !DATABASE_URL || !SEED_PASSWORD) {
@@ -33,6 +34,7 @@ await transaction(pool, async (tx) => {
      VALUES ('Sample Clinic', '12 Lake Road, Kolkata', '+919800000000', '{general,dental,physiotherapy}', 'room', 3)
      ON CONFLICT (id) DO NOTHING`,
   );
+  for (const setup of Object.values(SETUPS)) await installSetup(tx, setup);
   for (const person of staff) {
     await tx.query(
       `INSERT INTO users (id, name, phone, password_hash, is_owner, is_doctor, is_reception, specialty, registration_no)

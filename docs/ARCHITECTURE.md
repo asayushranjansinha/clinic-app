@@ -60,20 +60,20 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 
 | # | Feature | Status |
 |---|---|---|
-| D1 | Patient history and allergy warning on one screen | Planned |
-| D2 | Treatment plan with body area, cost and number of visits; optional, as many visits need none | Planned |
-| D3 | Record a visit by tapping, without typing | Planned |
-| D4 | Several treatments in one visit | Planned |
+| D1 | Patient history and allergy warning on one screen | Built |
+| D2 | Treatment plan with body area, cost and number of visits; optional, as many visits need none | Built |
+| D3 | Record a visit by tapping, without typing | Built |
+| D4 | Several treatments in one visit | Built |
 | D5 | Prescriptions from the doctor's own templates, as PDF | Planned |
 | D6 | Upload scans, photos and reports, and share them with the patient | Planned |
 | D7 | Private notes the patient never sees | Planned |
-| D8 | Set the next visit while finishing this one | Planned |
+| D8 | Set the next visit while finishing this one | Built |
 | D9 | Set working hours and time off | Built |
-| D10 | Mark lasting conditions on a chart, such as a missing tooth or a skin lesion | Planned |
+| D10 | Mark lasting conditions on a chart, such as a missing tooth or a skin lesion | Built |
 | D11 | Notes by voice | Later |
 | D12 | Track work sent outside, such as lab tests, crowns or braces | Later |
-| D13 | Visit form that matches the doctor's specialty | Planned |
-| D14 | Health readings over time, such as blood pressure, sugar, weight or growth | Planned |
+| D13 | Visit form that matches the doctor's specialty | Built |
+| D14 | Health readings over time, such as blood pressure, sugar, weight or growth | Built |
 | D15 | Vaccination schedule with irregular gaps | Later |
 
 ### Owner
@@ -267,6 +267,9 @@ Notes:
 - Appointment status: requested, booked, arrived, with_doctor, done, no_show, cancelled. A requested slot is held, so nobody else can take it.
 - Form answers are checked against their template. A template that has been used is never edited; a change makes a new version, so old visits still read correctly.
 - Numbers to be compared over time go in `health_readings`, not inside form answers.
+- Each specialty is one file in `server/src/setups/`: its form, services and chart. The app draws whatever it finds there. The content is a sample until a doctor of that specialty approves it.
+- Only the doctor who wrote a visit can correct it. The new version replaces the old one, and the old one stays in `audit_log`. The owner's log says that notes changed, never what they say.
+- A treatment moves forward only in visits by a doctor of its own specialty. Only finished visits count as done.
 - Blood pressure is two rows from the same visit, `bp_upper` and `bp_lower`, shown together as 120/80.
 - A single visit is charged straight from `services`, with no treatment.
 - A payment covering several invoices is one row per invoice, sharing a `receipt_id`. No `invoice_id` means an advance.
@@ -468,6 +471,8 @@ Each code costs money, so the server counts them before sending. All numbers are
 | `GET /v1/doctors` | Doctors with their weekly hours and coming time off (staff) |
 | `GET /v1/slots` | Free times or remaining tokens for a doctor on a day |
 | `GET /v1/appointments`, `/:id`, `GET /v1/patients/:id/appointments` | A day's visits, one visit, and a patient's visits (staff) |
+| `GET /v1/patients/:id/record` | Visit notes, readings, treatments and chart (doctors only) |
+| `GET /v1/setup` | The form, services and chart of the signed-in doctor's specialty |
 | `GET /v1/reports/...` | Owner reports |
 | `POST /v1/webhooks/whatsapp` | Delivery updates, signature checked |
 | `GET /health` | Monitoring |

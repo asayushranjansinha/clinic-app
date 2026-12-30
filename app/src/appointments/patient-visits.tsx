@@ -19,7 +19,7 @@ export function PatientVisits({ patientId, canBook }: { patientId: string; canBo
   const { data, error, refetch } = usePatientVisits(patientId);
   return (
     <View style={styles.section}>
-      <Text variant="heading">Visits</Text>
+      <Text variant="heading">Appointments</Text>
       {!data && <Pending error={error} onRetry={() => void refetch()} />}
       {data?.appointments.length === 0 && <Text color={colors.muted}>None yet.</Text>}
       {data && data.appointments.length > 0 && (
