@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { describeWeekdays, type DoctorHours, formatTime, groupHours, hoursOn, minutesBetween } from '../src/index.ts';
+import { describeWeekdays, type DoctorHours, formatDuration, formatTime, groupHours, hoursOn, minutesBetween } from '../src/index.ts';
 
 const day = (weekday: number, opensAt = '10:00', closesAt = '13:00'): DoctorHours => ({
   id: `${weekday}-${opensAt}`,
@@ -44,4 +44,8 @@ test('time off removes the hours it covers completely', () => {
   const morning = { ...off, lastDay: '2027-01-04', fromTime: '09:00', toTime: '13:00' };
   assert.deepEqual(hoursOn({ hours, timeOff: [morning] }, '2027-01-04').map((h) => h.opensAt), ['17:00']);
   assert.equal(hoursOn({ hours, timeOff: [off] }, '2027-01-06').length, 1);
+});
+
+test('durations read the way people say them', () => {
+  assert.deepEqual([15, 60, 90, 120].map(formatDuration), ['15 minutes', '1 hour', '1 hour 30 minutes', '2 hours']);
 });

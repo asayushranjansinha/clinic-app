@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import { formatPhone } from '@clinic/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { CalendarPlus, Phone, UserPlus } from 'lucide-react-native';
 import { Linking, StyleSheet, View } from 'react-native';
@@ -25,7 +26,9 @@ export function PatientHome() {
   const people = useMyPeople();
   const mine = useMyVisits();
   const clinic = useClinic().data;
-  const refresh = () => Promise.all([people.refetch(), mine.refetch()]);
+  const queries = useQueryClient();
+  // The list of things to do loads its own data.
+  const refresh = () => queries.refetchQueries({ type: 'active' });
 
   if (!people.data || !mine.data) {
     return (
@@ -36,7 +39,8 @@ export function PatientHome() {
   }
 
   const { today, visits } = mine.data;
-  const [next, ...later] = splitVisits(visits, today).coming;
+  const { coming } = splitVisits(visits, today);
+  const [next, ...later] = coming;
   const self = people.data.find(({ relation }) => relation === 'self');
   const isNew = people.data.length === 0;
   const showPerson = people.data.length > 1;
@@ -69,7 +73,7 @@ export function PatientHome() {
       ) : (
         <Button label="Book a visit" icon={CalendarPlus} onPress={() => router.push('/my/book')} />
       )}
-      <ToDo people={people.data} />
+      <ToDo people={people.data} coming={coming} />
       {later.length > 0 && (
         <View style={styles.section}>
           <Text variant="heading">Also coming up</Text>

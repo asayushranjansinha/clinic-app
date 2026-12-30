@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { formatTime, specialtyName } from '@clinic/shared';
+import { formatDuration, formatTime, specialtyName } from '@clinic/shared';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HeroCard } from '@/ui/card';
@@ -55,10 +55,13 @@ export function VisitCard({ visit, today, showPerson = false, children }: VisitC
   );
 }
 
-function QueuePanel({ queue: { ahead, nowSeeing, expectedAt } }: { queue: Queue }) {
+function QueuePanel({ queue: { ahead, nowSeeing, expectedAt, lateMinutes } }: { queue: Queue }) {
   const before = ahead === 0 ? 'You are next' : ahead === 1 ? '1 person before you' : `${ahead} people before you`;
   return (
     <View accessibilityLiveRegion="polite" style={styles.panel}>
+      {lateMinutes > 0 && (
+        <Text variant="label" color={colors.onPrimary}>The doctor is running about {formatDuration(lateMinutes)} late</Text>
+      )}
       <Text variant="label" color={colors.onPrimary}>{before}</Text>
       <Text variant="caption" color={colors.onPrimaryMuted}>
         {[expectedAt && `Your turn is at about ${formatTime(expectedAt)}`, nowSeeing !== null && `Token ${nowSeeing} is inside now`]

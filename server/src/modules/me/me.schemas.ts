@@ -76,6 +76,8 @@ export const queueReply = z.object({
       nowSeeing: z.number().nullable(),
       /** A guess, as "HH:MM". Null once the patient is with the doctor. */
       expectedAt: z.string().nullable(),
+      /** How far behind the doctor is. Zero when on time. */
+      lateMinutes: z.number(),
     })
     .nullable(),
 });

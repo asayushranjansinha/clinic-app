@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { requirePermission } from '../../plugins/authentication.ts';
 import { sessionSchema, signedInSchema } from '../sessions/sessions.schemas.ts';
 import {
   codeBody,
   codeSentReply,
+  codeUsageReply,
   loginBody,
   loginReply,
   okReply,
@@ -56,6 +58,13 @@ export const authRoutes: FastifyPluginAsyncZod<{ sendCode: CodeSender }> = async
       await app.sessions.end(request.session.deviceId);
       return { ok: true as const };
     },
+  );
+
+  /** Lets the owner see it coming, before nobody new can sign in. */
+  app.get(
+    '/auth/code-usage',
+    { preHandler: requirePermission('settings.manage'), schema: { tags, response: { 200: codeUsageReply } } },
+    async () => codes.usage(),
   );
 
   app.get(

@@ -2,7 +2,7 @@
 
 import { formatPhone } from '@clinic/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { MessageCircle, Pencil, Phone, Smartphone, TriangleAlert } from 'lucide-react-native';
+import { MessageCircle, Pencil, Phone, Smartphone, TriangleAlert, UserRoundSearch } from 'lucide-react-native';
 import { Linking, StyleSheet, View } from 'react-native';
 import { usePatient } from '@/api/queries';
 import type { Patient } from '@/api/types';
@@ -50,6 +50,7 @@ export default function PatientScreen() {
 
 function Summary({ patient }: { patient: Patient }) {
   const router = useRouter();
+  const may = usePermissions();
   const { id, fullName, phone, allergies, whatsappOk, archived } = patient;
   return (
     <>
@@ -87,6 +88,14 @@ function Summary({ patient }: { patient: Patient }) {
             title="App access"
             detail="Who sees these records on their phone"
             onPress={() => router.push({ pathname: '/patients/[id]/access', params: { id } })}
+          />
+        )}
+        {!archived && may('recovery.view') && (
+          <Row
+            icon={UserRoundSearch}
+            title="Follow-up"
+            detail="Overdue visits and payments, and calls made"
+            onPress={() => router.push({ pathname: '/patients/[id]/follow-up', params: { id } })}
           />
         )}
       </List>

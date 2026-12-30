@@ -3,7 +3,7 @@
 import { uuidv7 } from '@clinic/shared';
 import { ZONE } from '../../db/clinic-time.ts';
 import type { Queryable } from '../../db/pool.ts';
-import type { Doctor, Hours, NewHours, NewTimeOff, TimeOff } from './schedule.schemas.ts';
+import type { Delay, Doctor, Hours, NewHours, NewTimeOff, TimeOff } from './schedule.schemas.ts';
 
 const HOURS = `h.id, h.version, h.weekday, to_char(h.opens_at, 'HH24:MI') AS "opensAt",
   to_char(h.closes_at, 'HH24:MI') AS "closesAt", h.booking_mode AS "bookingMode",
@@ -26,7 +26,12 @@ const ACTIVE_DOCTORS = `SELECT u.id, u.name, u.specialty, u.registration_no AS "
               FROM (SELECT ${HOURS} FROM doctor_hours h WHERE h.doctor_id = u.id AND h.active) o), '[]') AS hours,
     coalesce((SELECT json_agg(o ORDER BY o."firstDay", o."fromTime")
               FROM (SELECT ${TIME_OFF} FROM ${TIME_OFF_FROM}
-               WHERE t.doctor_id = u.id AND t.ends_at > now()) o), '[]') AS "timeOff"
+               WHERE t.doctor_id = u.id AND t.ends_at > now()) o), '[]') AS "timeOff",
+    -- Gone once the late session must be over.
+    (SELECT json_build_object('minutes', l.minutes, 'until', to_char(l.session_ends, 'HH24:MI'))
+     FROM doctor_delays l CROSS JOIN (SELECT now() AT TIME ZONE ${ZONE} AS wall) clock
+     WHERE l.doctor_id = u.id AND l.day = clock.wall::date
+       AND l.day + l.session_ends + make_interval(mins => l.minutes) > clock.wall) AS delay
   FROM users u WHERE u.is_doctor AND u.active`;
 
 /** Everyone who sees patients, with their weekly hours and the time off still to come. */
@@ -105,6 +110,23 @@ export async function findTimeOff(
 
 export async function deleteTimeOff(tx: Queryable, id: string): Promise<void> {
   await tx.query('DELETE FROM time_off WHERE id = $1', [id]);
+}
+
+/** Without a delay, the doctor is on time again. */
+export async function saveDelay(
+  tx: Queryable,
+  { doctorId, day, delay, setBy }: { doctorId: string; day: string; delay: Delay | null; setBy: string },
+): Promise<void> {
+  if (!delay) {
+    await tx.query('DELETE FROM doctor_delays WHERE doctor_id = $1 AND day = $2', [doctorId, day]);
+    return;
+  }
+  await tx.query(
+    `INSERT INTO doctor_delays (doctor_id, day, minutes, session_ends, set_by) VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (doctor_id, day) DO UPDATE SET minutes = excluded.minutes, session_ends = excluded.session_ends,
+       set_by = excluded.set_by, set_at = now()`,
+    [doctorId, day, delay.minutes, delay.until, setBy],
+  );
 }
 
 function valuesOf({ opensAt, closesAt, bookingMode, slotMinutes, maxTokens }: NewHours): unknown[] {

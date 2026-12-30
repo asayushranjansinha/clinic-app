@@ -3,7 +3,7 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { uuidv7 } from '@clinic/shared';
 import { AppError } from '../../common/errors.ts';
-import { lock, Lock, type Pool, transaction } from '../../db/pool.ts';
+import { lock, Lock, type Pool, type Queryable, transaction } from '../../db/pool.ts';
 import * as codes from './login-codes.repository.ts';
 import type { CodePurpose, CodeUsage } from './login-codes.repository.ts';
 
@@ -42,7 +42,7 @@ export class LoginCodesService {
     const { send, resendAfterSeconds } = await transaction(this.#pool, async (tx) => {
       // Counting and saving under one lock stops parallel taps from passing a limit together.
       await lock(tx, Lock.loginCodes);
-      const limits: Limits = { ...DEFAULT_LIMITS, ...(await codes.findLimitOverrides(tx)) };
+      const limits = await findLimits(tx);
       const usage = await codes.countUsage(tx, phone, ip);
       const wait = remainingWait(limits, usage);
       if (wait > 0 && (await codes.hasUsableCode(tx, phone, purpose))) return { send: false, resendAfterSeconds: wait };
@@ -67,6 +67,12 @@ export class LoginCodesService {
     if (!correct) throw new AppError('wrong_code', 'That code is wrong or has expired.');
   }
 
+  /** How much of the clinic's daily allowance is used up. */
+  async usage(): Promise<{ sent: number; limit: number }> {
+    const [sent, limits] = await Promise.all([codes.countLastDay(this.#pool), findLimits(this.#pool)]);
+    return { sent, limit: limits.perClinicDay };
+  }
+
   deleteOld(): Promise<void> {
     return codes.deleteOldCodes(this.#pool);
   }
@@ -75,6 +81,10 @@ export class LoginCodesService {
   #hash(phone: string, purpose: CodePurpose, code: string): Buffer {
     return createHmac('sha256', this.#secret).update(`${purpose}:${phone}:${code}`).digest();
   }
+}
+
+async function findLimits(db: Queryable): Promise<Limits> {
+  return { ...DEFAULT_LIMITS, ...(await codes.findLimitOverrides(db)) };
 }
 
 function waitAfter(limits: Limits, sentThisHour: number): number {

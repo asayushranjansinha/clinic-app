@@ -80,6 +80,15 @@ export function formatTime(time: string): string {
   return `${hours % 12 || 12}${past} ${hours < 12 ? 'AM' : 'PM'}`;
 }
 
+/** 45 gives "45 minutes" and 90 gives "1 hour 30 minutes". */
+export function formatDuration(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours > 0 && `${hours} ${hours === 1 ? 'hour' : 'hours'}`, (rest > 0 || hours === 0) && `${rest} minutes`]
+    .filter(Boolean)
+    .join(' ');
+}
+
 /** Minutes from one "HH:MM" to another on the same day. */
 export function minutesBetween(from: string, to: string): number {
   const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));

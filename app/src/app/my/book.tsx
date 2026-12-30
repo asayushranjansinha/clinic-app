@@ -18,7 +18,7 @@ import { colors } from '@/ui/theme';
 
 /** Books a visit for someone in the family. */
 export default function BookScreen() {
-  const { personId } = useLocalSearchParams<{ personId?: string }>();
+  const { personId, doctorId } = useLocalSearchParams<{ personId?: string; doctorId?: string }>();
   const router = useRouter();
   const people = useMyPeople();
   const doctors = useMyDoctors();
@@ -35,7 +35,7 @@ export default function BookScreen() {
       ) : doctors.data.doctors.length === 0 ? (
         <Text color={colors.muted}>No doctor can be booked in the app right now. Please call the clinic.</Text>
       ) : (
-        <BookForm people={people.data} clinic={doctors.data} startWith={personId} />
+        <BookForm people={people.data} clinic={doctors.data} startWith={{ personId, doctorId }} />
       )}
     </Screen>
   );
@@ -44,15 +44,17 @@ export default function BookScreen() {
 interface BookFormProps {
   people: Person[];
   clinic: MyDoctors;
-  /** The person this page was opened for. */
-  startWith: string | undefined;
+  /** Who this page was opened for, and the doctor they should see again. */
+  startWith: { personId: string | undefined; doctorId: string | undefined };
 }
 
 function BookForm({ people, clinic: { today, lastDay, doctors }, startWith }: BookFormProps) {
   const router = useRouter();
   const [id] = useState(() => uuidv7());
-  const [personId, setPersonId] = useState(startWith ?? (people.length === 1 ? people[0]!.id : null));
-  const [doctorId, setDoctorId] = useState(doctors.length === 1 ? doctors[0]!.id : null);
+  const [personId, setPersonId] = useState(startWith.personId ?? (people.length === 1 ? people[0]!.id : null));
+  // The doctor of an earlier visit may no longer take bookings here.
+  const expected = doctors.length === 1 ? doctors[0] : doctors.find((doctor) => doctor.id === startWith.doctorId);
+  const [doctorId, setDoctorId] = useState(expected?.id ?? null);
   const [date, setDate] = useState(today);
   const [slot, setSlot] = useState<Slot | null>(null);
   const [reason, setReason] = useState('');

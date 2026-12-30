@@ -11,6 +11,7 @@ import * as prescriptions from '../clinical/prescriptions.operations.ts';
 import { saveHistory } from '../clinical/history.operations.ts';
 import { saveVisit, shareVisit } from '../clinical/visits.operations.ts';
 import * as patients from '../patients/patients.operations.ts';
+import { recordFollowUp } from '../recovery/recovery.operations.ts';
 import * as schedule from '../schedule/schedule.operations.ts';
 import * as services from '../services/services.operations.ts';
 import * as staff from '../staff/staff.operations.ts';
@@ -28,6 +29,7 @@ export const operations = new Map<string, Operation<any>>([
   ['remove_hours', schedule.removeHours],
   ['add_time_off', schedule.addTimeOff],
   ['remove_time_off', schedule.removeTimeOff],
+  ['set_delay', schedule.setDelay],
   ['book_appointment', appointments.bookAppointment],
   ['move_appointment', appointments.moveAppointment],
   ['set_appointment_status', appointments.setAppointmentStatus],
@@ -54,6 +56,7 @@ export const operations = new Map<string, Operation<any>>([
   ['give_back', payments.giveBack],
   ['cancel_receipt', payments.cancelReceipt],
   ['close_cash', payments.closeCash],
+  ['record_follow_up', recordFollowUp],
   ['update_clinic', clinic.updateClinic],
   ['set_specialties', clinic.setSpecialties],
   ['add_service', services.addService],

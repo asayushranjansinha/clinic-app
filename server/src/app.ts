@@ -19,6 +19,7 @@ import { meRoutes } from './modules/me/me.routes.ts';
 import { recordsRoutes } from './modules/me/records.routes.ts';
 import { operationsRoutes } from './modules/operations/operations.routes.ts';
 import { patientsRoutes } from './modules/patients/patients.routes.ts';
+import { recoveryRoutes } from './modules/recovery/recovery.routes.ts';
 import { scheduleRoutes } from './modules/schedule/schedule.routes.ts';
 import { servicesRoutes } from './modules/services/services.routes.ts';
 import { staffRoutes } from './modules/staff/staff.routes.ts';
@@ -82,6 +83,7 @@ export async function buildApp({ config, pool, sendCode }: AppDeps): Promise<Fas
       await v1.register(appointmentsRoutes);
       await v1.register(clinicalRoutes);
       await v1.register(billingRoutes);
+      await v1.register(recoveryRoutes);
       await v1.register(filesRoutes);
       await v1.register(staffRoutes);
       await v1.register(auditRoutes);

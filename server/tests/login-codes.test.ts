@@ -96,3 +96,14 @@ test('a new code cancels the old one, and five wrong tries use a code up', async
 test('foreign numbers are refused before anything is sent', async () => {
   assert.equal(await countSent(() => ask('+14155550100')), 0);
 });
+
+test('only the owner sees how many codes the clinic used', async () => {
+  await clinic.addUser('+919822000091', { isOwner: true });
+  await clinic.addUser('+919822000092', { isReception: true });
+  const owner = (await clinic.signIn('+919822000091')).accessToken;
+  const reception = (await clinic.signIn('+919822000092')).accessToken;
+  const { status, body } = await clinic.call('GET', '/v1/auth/code-usage', { token: owner });
+  const { rows } = await clinic.pool.query("SELECT count(*) FROM login_codes WHERE created_at > now() - interval '1 day'");
+  assert.deepEqual([status, body], [200, { sent: rows[0].count, limit: 200 }]);
+  assert.equal((await clinic.call('GET', '/v1/auth/code-usage', { token: reception })).status, 403);
+});

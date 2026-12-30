@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { Clock, Plus, Ticket } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import type { Doctor } from '@/api/types';
+import { DelayChoice } from '@/schedule/delay-choice';
 import { describeDays, describeHours, describeToday } from '@/schedule/describe';
 import { DoctorPage } from '@/schedule/doctor-page';
 import { TimeOffList } from '@/schedule/time-off-list';
@@ -27,6 +28,7 @@ export default function DoctorScreen() {
               status={working ? 'Working today' : summary}
               active={working}
             />
+            <DelayChoice doctor={doctor} today={today} />
             <WeeklyHours doctor={doctor} />
             <UpcomingTimeOff doctor={doctor} />
           </>

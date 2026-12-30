@@ -122,6 +122,10 @@ export default function RootLayout() {
           <Stack.Protected guard={may('reports.view')}>
             <Stack.Screen name="money/day" />
           </Stack.Protected>
+          <Stack.Protected guard={may('recovery.view')}>
+            <Stack.Screen name="recovery" />
+            <Stack.Screen name="patients/[id]/follow-up" />
+          </Stack.Protected>
           <Stack.Protected guard={may('settings.manage')}>
             <Stack.Screen name="clinic/index" />
             <Stack.Screen name="clinic/details" />

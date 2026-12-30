@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
+import { hoursOn } from '@clinic/shared';
 import { AppError } from '../../common/errors.ts';
+import { clinicNow } from '../../db/clinic-time.ts';
 import type { Queryable } from '../../db/pool.ts';
 import { violates } from '../../db/violations.ts';
 import { countOutsideHours, followSession } from '../appointments/appointments.repository.ts';
@@ -13,6 +15,7 @@ import {
   removeHoursInput,
   removeTimeOffInput,
   saveHoursInput,
+  setDelayInput,
 } from './schedule.schemas.ts';
 
 /**
@@ -69,6 +72,26 @@ export const removeTimeOff = operation({
     if (!found) throw new AppError('not_found', 'That time off was already removed.');
     await schedule.deleteTimeOff(tx, id);
     await audit({ action: 'time_off.removed', entity: 'user', entityId: found.doctorId, before: found.timeOff });
+    return {};
+  },
+});
+
+/** Tells waiting patients how far behind the doctor is, in the session going on or the next one today. */
+export const setDelay = operation({
+  permission: 'schedule.manage',
+  input: setDelayInput,
+  async run({ tx, session, at, audit }, { doctorId, minutes }) {
+    const doctor = await schedule.findDoctor(tx, doctorId);
+    if (!doctor) throw new AppError('not_found', 'We could not find that doctor.');
+    const { today, time } = await clinicNow(tx, at);
+    const sessions = hoursOn(doctor, today);
+    // Patients may still be waiting after the last session should have ended.
+    const current = sessions.find(({ closesAt }) => closesAt > time) ?? sessions.at(-1);
+    if (minutes > 0 && !current) throw new AppError('conflict', `${doctor.name} has no working hours today.`);
+    const delay = minutes > 0 && current ? { minutes, until: current.closesAt } : null;
+    await schedule.saveDelay(tx, { doctorId, day: today, delay, setBy: session.user.id });
+    const action = delay ? 'doctor.late' : 'doctor.on_time';
+    await audit({ action, entity: 'user', entityId: doctorId, before: doctor.delay, after: delay });
     return {};
   },
 });

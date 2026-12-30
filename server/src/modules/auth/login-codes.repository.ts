@@ -93,6 +93,14 @@ export async function countWrongTry(tx: Queryable, id: string): Promise<void> {
   await tx.query('UPDATE login_codes SET attempts = attempts + 1 WHERE id = $1', [id]);
 }
 
+/** Codes sent by the whole clinic in the last day. */
+export async function countLastDay(db: Queryable): Promise<number> {
+  const { rows } = await db.query<{ count: number }>(
+    "SELECT count(*) FROM login_codes WHERE created_at > now() - interval '1 day'",
+  );
+  return rows[0]!.count;
+}
+
 /** Old codes only matter for counting, which never looks back more than a day. */
 export async function deleteOldCodes(db: Queryable): Promise<void> {
   await db.query("DELETE FROM login_codes WHERE created_at < now() - interval '7 days'");

@@ -71,15 +71,18 @@ export async function getQueue(db: Pool, userId: string, visitId: string): Promi
     .sort(compareInQueue);
   const withDoctor = open.find(({ status }) => status === 'with_doctor');
   const nowSeeing = withDoctor?.tokenNo ?? null;
-  if (mine.status === 'with_doctor') return { ahead: 0, nowSeeing, expectedAt: null };
+  if (mine.status === 'with_doctor') return { ahead: 0, nowSeeing, expectedAt: null, lateMinutes: 0 };
 
   const position = open.findIndex(({ id }) => id === mine.id);
   const ahead = open.filter((visit, index) => index < position || visit.status === 'with_doctor').length;
   const session = doctor?.hours.find(({ opensAt, closesAt }) => opensAt <= mine.startsAt && mine.startsAt < closesAt);
-  const startsAt = mine.startsAt > time ? mine.startsAt : time;
+  const delay = doctor?.delay;
+  const lateMinutes = delay && mine.startsAt < delay.until ? delay.minutes : 0;
+  const planned = addMinutes(mine.startsAt, lateMinutes);
+  const startsAt = planned > time ? planned : time;
   // Someone with a fixed time waits for those before them only from now on, not from their own time.
   const from = mine.tokenNo === null ? time : startsAt;
   const reached = addMinutes(from, ahead * (session?.slotMinutes ?? USUAL_MINUTES));
   const expectedAt = reached > startsAt ? reached : startsAt;
-  return { ahead, nowSeeing, expectedAt: expectedAt < '24:00' ? expectedAt : null };
+  return { ahead, nowSeeing, expectedAt: expectedAt < '24:00' ? expectedAt : null, lateMinutes };
 }

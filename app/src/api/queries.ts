@@ -30,7 +30,9 @@ import type {
   ClinicSettings,
   Collections,
   LegalDocument,
+  PatientRecovery,
   PricedService,
+  Recovery,
   Requests,
   Setup,
   StaffMember,
@@ -174,6 +176,26 @@ export const useCollections = (date: string | null) =>
     queryKey: ['collections', date],
     queryFn: () =>
       sessionStore.call<Collections>(date ? `/v1/reports/collections?date=${date}` : '/v1/reports/collections'),
+  });
+
+/** Patients who dropped out, and what getting in touch led to. */
+export const useRecovery = () =>
+  useQuery({
+    queryKey: ['recovery'],
+    queryFn: () => sessionStore.call<Recovery>('/v1/recovery'),
+  });
+
+export const usePatientRecovery = (patientId: string) =>
+  useQuery({
+    queryKey: ['recovery', patientId],
+    queryFn: () => sessionStore.call<PatientRecovery>(`/v1/patients/${patientId}/recovery`),
+  });
+
+/** How many login codes the clinic sent in the last day, and how many it may. */
+export const useCodeUsage = () =>
+  useQuery({
+    queryKey: ['code-usage'],
+    queryFn: () => sessionStore.call<{ sent: number; limit: number }>('/v1/auth/code-usage'),
   });
 
 export const useAuditLog = () =>

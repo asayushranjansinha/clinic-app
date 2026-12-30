@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { describeWeekdays, formatTime, type HoursGroup, hoursOn, type TimeOff } from '@clinic/shared';
+import { describeWeekdays, formatDuration, formatTime, type HoursGroup, hoursOn, type TimeOff } from '@clinic/shared';
 import type { Doctor } from '@/api/types';
 import { formatFullDate } from '@/ui/format';
 
@@ -30,5 +30,6 @@ export function describeToday(doctor: Doctor, today: string): { working: boolean
   const away = doctor.timeOff
     .filter((off) => off.fromTime && off.toTime && off.firstDay === today)
     .map((off) => `away ${span(off.fromTime!, off.toTime!)}`);
-  return { working: true, summary: [...sessions.map((s) => span(s.opensAt, s.closesAt)), ...away].join(', ') };
+  const late = doctor.delay ? [`${formatDuration(doctor.delay.minutes)} late`] : [];
+  return { working: true, summary: [...sessions.map((s) => span(s.opensAt, s.closesAt)), ...away, ...late].join(', ') };
 }

@@ -89,4 +89,6 @@ export interface Queue {
   nowSeeing: number | null;
   /** A guess, as "HH:MM". Null once the patient is with the doctor. */
   expectedAt: string | null;
+  /** How far behind the doctor is. Zero when on time. */
+  lateMinutes: number;
 }

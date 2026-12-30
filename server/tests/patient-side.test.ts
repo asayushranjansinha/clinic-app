@@ -311,7 +311,40 @@ test('the queue counts who is ahead and says nothing about them', async () => {
   ok(await staff('set_appointment_urgent', { id: visit, version: 1, urgent: true }));
   assert.equal((await queue()).ahead, 0);
   ok(await staff('set_appointment_status', { id: visit, version: 2, status: 'with_doctor' }));
-  assert.deepEqual(await queue(), { ahead: 0, nowSeeing: 3, expectedAt: null });
+  assert.deepEqual(await queue(), { ahead: 0, nowSeeing: 3, expectedAt: null, lateMinutes: 0 });
   ok(await staff('set_appointment_status', { id: visit, version: 3, status: 'done' }));
   assert.equal(await queue(), null);
+});
+
+test('a delay reaches those who wait, moves their time, and ends when the doctor is on time', async () => {
+  const doctor = await newDoctor({ opensAt: '00:00', closesAt: '23:59', bookingMode: 'token', slotMinutes: 10, maxTokens: 50 });
+  const { token, person } = await newLogin();
+  const visit = uuidv7();
+  ok(await staff('book_appointment', { id: visit, patientId: person, doctorId: doctor.id, when: { kind: 'now' }, reason: null, urgent: false }));
+  const queue = async () => ok(await read(token, `/v1/me/visits/${visit}/queue`)).queue;
+  const delayOf = async () =>
+    ok(await staffRead('/v1/doctors')).doctors.find(({ id }: { id: string }) => id === doctor.id).delay;
+
+  assert.equal((await queue()).lateMinutes, 0);
+  ok(await staff('set_delay', { doctorId: doctor.id, minutes: 45 }));
+  assert.equal((await queue()).lateMinutes, 45);
+  assert.deepEqual(await delayOf(), { minutes: 45, until: '23:59' });
+  ok(await staff('set_delay', { doctorId: doctor.id, minutes: 20 }));
+  assert.equal((await queue()).lateMinutes, 20);
+
+  // Set for a session that is long over, it says nothing about this visit.
+  await clinic.pool.query("UPDATE doctor_delays SET session_ends = '00:00' WHERE doctor_id = $1", [doctor.id]);
+  assert.equal((await queue()).lateMinutes, 0);
+  ok(await staff('set_delay', { doctorId: doctor.id, minutes: 0 }));
+  assert.equal(await delayOf(), null);
+  const { rows } = await clinic.pool.query('SELECT action FROM audit_log WHERE entity_id = $1 ORDER BY seq DESC LIMIT 1', [doctor.id]);
+  assert.equal(rows[0].action, 'doctor.on_time');
+});
+
+test('a doctor without hours today cannot be late, and patients cannot say one is', async () => {
+  const id = await clinic.addUser(newPhone(), { isDoctor: true });
+  refused(409, await staff('set_delay', { doctorId: id, minutes: 30 }), /no working hours today/);
+  refused(400, await staff('set_delay', { doctorId: id, minutes: 500 }));
+  const { token } = await newLogin();
+  refused(400, await mine(token, 'set_delay', { doctorId: id, minutes: 30 }));
 });

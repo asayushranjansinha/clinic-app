@@ -18,6 +18,8 @@ export const verifyBody = z.object({ phone: phoneSchema, code, deviceName });
 export const refreshBody = z.object({ refreshToken: z.string().max(200) });
 
 export const codeSentReply = z.object({ resendAfterSeconds: z.number() });
+/** Codes sent in the last day, and how many may be. */
+export const codeUsageReply = z.object({ sent: z.number(), limit: z.number() });
 export const loginReply = z.discriminatedUnion('step', [
   codeSentReply.extend({ step: z.literal('code') }),
   signedInSchema.extend({ step: z.literal('done') }),

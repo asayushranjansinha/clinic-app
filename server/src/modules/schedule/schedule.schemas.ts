@@ -48,6 +48,9 @@ export const addTimeOffInput = z
     'The end must be later than the start.',
   );
 
+/** Zero means on time again. */
+export const setDelayInput = z.object({ doctorId: z.uuid(), minutes: z.int().min(0).max(240) });
+
 export const removeTimeOffInput = z.object({ id: z.uuid() });
 
 export const hoursSchema = z.object({
@@ -68,6 +71,8 @@ export const timeOffSchema = z.object({
   toTime: z.string().nullable(),
   reason: z.string().nullable(),
 });
+/** How far behind a doctor is, for visits that start before `until`. */
+export const delaySchema = z.object({ minutes: z.number(), until: z.string() });
 export const doctorSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -77,6 +82,8 @@ export const doctorSchema = z.object({
   hours: z.array(hoursSchema),
   /** Now or still to come. */
   timeOff: z.array(timeOffSchema),
+  /** Set by staff while today's session runs late. */
+  delay: delaySchema.nullable(),
 });
 export const doctorsReply = z.object({
   /** Today's date at the clinic, whatever the phone's timezone. */
@@ -91,4 +98,5 @@ export type NewHours = Pick<
 export type NewTimeOff = z.output<typeof addTimeOffInput>;
 export type Hours = z.infer<typeof hoursSchema>;
 export type TimeOff = z.infer<typeof timeOffSchema>;
+export type Delay = z.infer<typeof delaySchema>;
 export type Doctor = z.infer<typeof doctorSchema>;

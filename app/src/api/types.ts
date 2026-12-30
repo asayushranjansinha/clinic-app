@@ -108,6 +108,8 @@ export interface Doctor {
   hours: DoctorHours[];
   /** Now or still to come. */
   timeOff: TimeOff[];
+  /** Set while today's session runs late, for visits that start before `until`. */
+  delay: { minutes: number; until: string } | null;
 }
 
 export interface Appointment {
@@ -382,4 +384,49 @@ export interface Requests {
     patientName: string;
     doctorName: string;
   }[];
+}
+
+export type FollowUpAction = 'called' | 'messaged' | 'snoozed' | 'not_returning' | 'reopened';
+
+/** Why the clinic should get in touch with someone. `since` is the day it became true. */
+export type LostReason =
+  | {
+      kind: 'treatment';
+      since: string;
+      title: string;
+      sessionsDone: number;
+      sessionsPlanned: number;
+      doctorId: string;
+      doctorName: string;
+    }
+  | { kind: 'missed' | 'check_up'; since: string; doctorId: string; doctorName: string }
+  | { kind: 'dues'; since: string; amount: number };
+
+export interface FollowUp {
+  action: FollowUpAction;
+  note: string | null;
+  snoozeUntil: string | null;
+  on: string;
+  byName: string;
+}
+
+export interface LostPerson {
+  patient: Pick<Patient, 'id' | 'fullName' | 'phone' | 'whatsappOk'>;
+  /** The main one first. */
+  reasons: LostReason[];
+  standing: 'to_contact' | 'contacted' | 'snoozed' | 'not_returning' | 'settled';
+  lastFollowUp: FollowUp | null;
+}
+
+export interface Recovery {
+  today: string;
+  people: LostPerson[];
+  /** What getting in touch led to in the last `days`. */
+  results: { days: number; contacted: number; cameBack: number; received: number };
+}
+
+export interface PatientRecovery extends LostPerson {
+  today: string;
+  /** The latest first. */
+  history: FollowUp[];
 }

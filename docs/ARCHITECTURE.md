@@ -21,13 +21,13 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | P2 | Add and switch between family members | Built |
 | P3 | Choose a specialty and doctor, then book a free time or take a token | Built |
 | P4 | Move or cancel a visit | Built |
-| P5 | See "running late" and place in today's list | Planned |
+| P5 | See "running late" and place in today's list | Built |
 | P6 | See treatment plan and progress, with the tooth or body area named | Built |
 | P7 | Open prescriptions, shared scans, photos and visit summary | Built |
 | P8 | See bills, payments and balance; pay by UPI QR | Built |
 | P9 | Pay inside the app | Planned (needs payment gateway) |
 | P10 | Upload old reports and photos | Built |
-| P11 | Reminders and after-care instructions | Planned |
+| P11 | Reminders and after-care instructions | Built inside the app; messages outside it come with step 9 |
 | P12 | Fill in medical history before the first visit: conditions, current medicines, pregnancy, allergies | Built |
 | P13 | Read and accept a treatment estimate | Built |
 | P14 | Join a waiting list for an earlier slot | **Suggested** |
@@ -50,7 +50,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | R7 | Take full, part and advance payments | Built |
 | R8 | Bills as PDF | Built |
 | R9 | Close the cash drawer | Built |
-| R10 | Tell waiting patients the doctor is running late | Planned |
+| R10 | Tell waiting patients the doctor is running late | Built inside the app; messages outside it come with step 9 |
 | R11 | Import the old patient list from Excel | Planned |
 | R12 | Merge two records of the same patient | **Suggested** |
 | R13 | Print bills and prescriptions | Built |
@@ -80,8 +80,8 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 
 | # | Feature | Status |
 |---|---|---|
-| O1 | Recovery list: unfinished treatment, dues, missed visits, check-ups due | Planned |
-| O2 | Send reminders and see money recovered | Planned |
+| O1 | Recovery list: unfinished treatment, dues, missed visits, check-ups due | Built |
+| O2 | Send reminders and see money recovered | Built: one tap opens WhatsApp with the message written; automatic sending comes with step 9 |
 | O3 | Daily collection by cash, UPI and card | Built |
 | O4 | Discounts, refunds and cancelled payments | Built |
 | O5 | Add and remove staff, set roles, sign out a lost phone | Built |
@@ -225,7 +225,7 @@ erDiagram
   INVOICES ||--o{ PAYMENTS : "settled by"
 ```
 
-### The 27 tables
+### The 28 tables
 
 | Table | Why it exists | Main columns |
 |---|---|---|
@@ -235,6 +235,7 @@ erDiagram
 | `login_codes` | One-time codes for patient sign in and the owner's second step | phone, purpose, code_hash, ip, created_at, expires_at, attempts, used_at |
 | `doctor_hours` | Weekly hours and booking style: fixed times or tokens | doctor_id, weekday, opens_at, closes_at, booking_mode, slot_minutes, max_tokens, active, version |
 | `time_off` | Holidays and blocked time | doctor_id, starts_at, ends_at, reason |
+| `doctor_delays` | How late a doctor is today; no row means on time | doctor_id, day, minutes, session_ends, set_by, set_at |
 | `patients` | The medical record of one person, with or without a login | user_id (optional), relation, access_confirmed_by, access_confirmed_at, full_name, phone, birth_year, gender, allergies (text[]), history_template_id, history_answers (jsonb), whatsapp_ok, archived_at |
 | `appointments` | Plans to come, which may be missed or cancelled | patient_id, doctor_id, place_no (optional), visit_date, starts_at, ends_at, doctor_hours_id, token_no (tokens only), reason, walk_in, booked_by, status |
 | `services` | The clinic's price list, from a consultation to a course of sessions | specialty, title, default_price, default_sessions, default_gap_days, chart_kind, active |
@@ -250,7 +251,7 @@ erDiagram
 | `invoices` | What the patient was charged | number, patient_id, lines (jsonb, each with its treatment), discount, total, issued_on, status, void_reason |
 | `payments` | Money that moved, including refunds and advances | patient_id, invoice_id, receipt_id, kind, amount, mode, received_at, received_by, refund_of, note, voided_at, voided_by, void_reason |
 | `cash_closes` | The daily drawer count | day, expected, counted, closed_by, note |
-| `follow_ups` | Calls made, snoozes, "not returning" | patient_id, treatment_id, action, note, snooze_until, user_id, at |
+| `follow_ups` | Calls and messages made, reminders for later, "not coming back" | patient_id, action, note, snooze_until, user_id, at |
 | `messages` | WhatsApp messages and their delivery | patient_id, kind, body, file_id, status, provider_id, error, attempts, sent_by |
 | `legal_documents` | Every version of the terms and privacy policy | kind (terms or privacy), version, title, body, published_at |
 | `legal_acceptances` | Who accepted which version, when and on which phone | user_id, document_id, device_id, accepted_at |
@@ -278,7 +279,7 @@ Notes:
 - Bill prices always come from the price list or the agreed treatment on the server. The phone sends the total it showed, and a mismatch is refused, so nobody saves a price they did not see.
 - Cash to count = the day's cash payments - cash given back, never below zero. A difference needs a note. A day whose cash changes after its count asks for another one; the earlier count stays in `audit_log`.
 - Treatment title and price are copied from the price list, so later price changes do not alter history.
-- The recovery list is a query, not a table, so it cannot go stale.
+- The recovery list is a query, not a table, so it cannot go stale. A follow-up is about the patient, not one treatment, because one call covers everything that is open.
 - The app's database user can add to `audit_log` but not change or remove rows.
 - `lab_orders` comes later as one extra table.
 - pg-boss keeps its own tables in a separate schema.
@@ -330,7 +331,7 @@ Primary keys are indexed automatically. These are added because a specific scree
 | `legal_documents` | unique (kind, version) | One of each version; finds the newest |
 | `audit_log` | (entity, entity_id) | History of one record |
 
-`legal_acceptances` (user_id, document_id), `operations.id`, `cash_closes.day` and `audit_log.seq` are primary keys, so accepting a version once, retry checks, one close per day and phone syncing need nothing extra.
+`legal_acceptances` (user_id, document_id), `operations.id`, `cash_closes.day`, `doctor_delays` (doctor_id, day) and `audit_log.seq` are primary keys, so accepting a version once, retry checks, one close per day and phone syncing need nothing extra.
 
 ## 3. How a change is saved
 
@@ -459,6 +460,24 @@ Each code costs money, so the server counts them before sending. All numbers are
 - Doctors who use tokens have a daily limit, and the number is given out by the server so it cannot repeat.
 - The same database rule that stops staff double-booking applies here.
 
+### Bringing patients back
+
+Each patient is listed once, with every reason that applies. The most important reason comes first:
+
+| Reason | When it counts |
+|---|---|
+| Unfinished treatment | An active treatment is past its usual gap (14 days if the plan names none) |
+| Missed visit | The patient did not come, and has not been seen since |
+| Check-up due | The date a doctor asked for has passed |
+| Money to pay | A bill is a week old and no visit is coming up |
+
+- Being booked or seen settles a reason only with a doctor of the same specialty.
+- After a call or a message the patient gets 7 days to answer, then is listed again. A reminder hides them until its day. "Not coming back" hides them until they visit or someone puts them back.
+- Money received counts as recovered when it arrives within 60 days of a contact.
+- Only the owner sees the list, as in the role table above.
+- Patients see their own reminders in the app from a week before the next visit is due, and shared advice for 7 days.
+- **Running late:** staff set how late a doctor is, for the session going on. Waiting patients see it, and their expected time moves with it.
+
 ### What the patient sees
 
 | Shown automatically | Only when the doctor shares it | Never shown |
@@ -512,6 +531,8 @@ Each code costs money, so the server counts them before sending. All numbers are
 | `GET /v1/patients/:id/account` | A patient's balance, bills, payments and agreed treatments without a bill |
 | `GET /v1/cash?date=` | A day's cash and its count (reception, owner) |
 | `GET /v1/reports/collections?date=` | What a day brought in, by way of paying and by person (owner) |
+| `GET /v1/recovery`, `GET /v1/patients/:id/recovery` | Patients to bring back with the results so far, and one patient's reasons and follow-ups (owner) |
+| `GET /v1/auth/code-usage` | Login codes sent in the last day, against the limit (owner) |
 | `GET /v1/reports/...` | Owner reports |
 | `POST /v1/webhooks/whatsapp` | Delivery updates, signature checked |
 | `GET /health` | Monitoring |
@@ -541,7 +562,7 @@ Every step is reviewed before the next one starts. "Done when" is checked on a r
 |---|---|---|---|
 | 0. Review | This document agreed; suggested features accepted or dropped | All | You approve it in writing |
 | 1. Screen design | Every staff and patient screen as pictures, no code | All | You approve the look and the flow |
-| 2. Foundation | Project setup, all 27 tables, migrations, staff logins, roles, audit log, versioned terms | O5, O7, A1, A6 | Each role is refused everything the role table forbids |
+| 2. Foundation | Project setup, all 28 tables, migrations, staff logins, roles, audit log, versioned terms | O5, O7, A1, A6 | Each role is refused everything the role table forbids |
 | 3. Clinic day | Patients, specialty setups, doctor hours, times and tokens, appointments, visit forms, health readings, treatments | R1-R4, R14, D1-D4, D8-D10, D13, D14, O12 | Two people booking the same time or token at once never both get it, and one day runs correctly in all three setups |
 | 4. Money | Invoices, payments, advances, refunds, cash close | R7, R9, O3, O4, O6 | Balances stay correct through part payments, cancellations and refunds |
 | 5. Staff app | Staff screens on the real backend, offline saving and syncing, app lock | A2, A3 | A full clinic day with the internet cut loses and repeats nothing |
