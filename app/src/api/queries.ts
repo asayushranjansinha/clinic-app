@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import { uuidv7 } from '@clinic/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { sessionStore } from '@/session/session-store';
 import { request } from './client';
-import type { AuditEntry, Clinic, LegalDocument, StaffMember } from './types';
+import type { AuditEntry, Clinic, LegalDocument, Patient, StaffMember } from './types';
 
 export const useClinic = () => useQuery({ queryKey: ['clinic'], queryFn: () => request<Clinic>('/v1/clinic') });
 
@@ -19,6 +19,25 @@ export const useStaff = () =>
   useQuery({
     queryKey: ['staff'],
     queryFn: async () => (await sessionStore.call<{ staff: StaffMember[] }>('/v1/staff')).staff,
+  });
+
+/** Finds patients by name or number. Without any text, the newest ones. */
+export const usePatientSearch = (text: string) =>
+  useQuery({
+    queryKey: ['patients', 'search', text],
+    queryFn: () =>
+      sessionStore.call<{ patients: Patient[]; more: boolean }>('/v1/patients/search', {
+        method: 'POST',
+        body: { text },
+      }),
+    // The last results stay on screen while the next ones load.
+    placeholderData: keepPreviousData,
+  });
+
+export const usePatient = (id: string) =>
+  useQuery({
+    queryKey: ['patients', id],
+    queryFn: () => sessionStore.call<{ patient: Patient; sameNumber: Patient[] }>(`/v1/patients/${id}`),
   });
 
 export const useAuditLog = () =>

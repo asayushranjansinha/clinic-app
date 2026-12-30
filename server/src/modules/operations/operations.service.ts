@@ -17,7 +17,7 @@ export async function execute(pool: Pool, session: Session, { id, type, ...reque
   const operation = operations.get(type);
   if (!operation) throw new AppError('invalid_input', 'Unknown operation.');
   if (session.audience !== 'staff' || !can(session.user, operation.permission)) {
-    throw new AppError('not_allowed', 'You do not have permission to do this.');
+    throw new AppError('not_allowed', 'Your role does not allow this. Please ask the owner.');
   }
   const input = operation.input.parse(request.input);
   const actor = { userId: session.user.id, deviceId: session.deviceId };

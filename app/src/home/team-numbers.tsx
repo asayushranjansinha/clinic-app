@@ -5,7 +5,7 @@ import { useStaff } from '@/api/queries';
 import { Stat } from '@/ui/card';
 import { space } from '@/ui/theme';
 
-/** Who can use the app now. People who are switched off are not counted. */
+/** Who can use the app now. People who left the team are not counted. */
 export function TeamNumbers() {
   const { data: staff } = useStaff();
   const active = staff?.filter((person) => person.active);

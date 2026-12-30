@@ -9,7 +9,7 @@ const TONES = {
   neutral: { fill: colors.canvas, ink: colors.muted },
 } as const;
 
-/** A short status, such as a role or "Switched off". */
+/** A short status, such as a role or "Left the team". */
 export function Chip({ label, tone = 'highlight' }: { label: string; tone?: keyof typeof TONES }) {
   return (
     <View style={[styles.chip, { backgroundColor: TONES[tone].fill }]}>

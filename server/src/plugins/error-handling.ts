@@ -23,7 +23,7 @@ export const errorHandling = fp(
         return reply.status(400).send(body('invalid_input', error.issues[0]?.message ?? CHECK_INPUT));
       }
       const status = (error as { statusCode?: number }).statusCode ?? 500;
-      if (status === 429) return reply.status(429).send(body('too_many_requests', 'Too many requests. Slow down.'));
+      if (status === 429) return reply.status(429).send(body('too_many_requests', 'Too many tries. Please wait a minute and try again.'));
       if (status < 500) return reply.status(status).send(body('invalid_input', 'The request was not understood.'));
       request.log.error(error);
       return reply.status(500).send(body('internal', 'Something went wrong. Please try again.'));

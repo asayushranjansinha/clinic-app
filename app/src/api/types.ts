@@ -54,11 +54,28 @@ export interface StaffMember extends Roles {
   devices: { id: string; name: string; lastSeenAt: string }[];
 }
 
+export type Gender = 'female' | 'male' | 'other';
+
+export interface PatientDetails {
+  fullName: string;
+  phone: string | null;
+  birthYear: number | null;
+  gender: Gender | null;
+  allergies: string[];
+  whatsappOk: boolean;
+}
+
+export interface Patient extends PatientDetails {
+  id: string;
+  archived: boolean;
+  version: number;
+}
+
 export interface AuditEntry {
   seq: number;
   action: string;
   at: string;
   byName: string | null;
-  /** The person the change was made to. */
+  /** The staff member or patient the change was made to. */
   aboutName: string | null;
 }

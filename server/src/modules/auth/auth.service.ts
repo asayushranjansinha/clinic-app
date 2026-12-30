@@ -52,7 +52,7 @@ export class AuthService {
     await this.#codes.consume(phone, 'patient', code);
     await logins.createPatientLogin(this.#pool, uuidv7(), phone);
     const login = await logins.findActiveLogin(this.#pool, phone);
-    if (!login) throw new AppError('not_allowed', 'This login is switched off. Please call the clinic.');
+    if (!login) throw new AppError('not_allowed', 'You can no longer sign in here. Please call the clinic.');
     return this.#sessions.start(login.id, 'patient', deviceName);
   }
 }

@@ -29,10 +29,10 @@ export function EditStaff({ person }: { person: StaffMember }) {
   const save = (active: boolean) =>
     update.mutate({ id: person.id, version: person.version, active, profile }, { onSuccess: () => router.back() });
 
-  const confirmSwitchOff = () =>
-    Alert.alert(`Switch off ${name}?`, 'They are signed out at once. Their past work stays in the records.', [
+  const confirmRemoval = () =>
+    Alert.alert(`Remove ${name} from the team?`, 'They can no longer sign in. Their past work is kept.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Switch off', style: 'destructive', onPress: () => save(false) },
+      { text: 'Remove', style: 'destructive', onPress: () => save(false) },
     ]);
 
   return (
@@ -40,20 +40,20 @@ export function EditStaff({ person }: { person: StaffMember }) {
       <ProfileHead
         name={name}
         detail={formatPhone(person.phone)}
-        status={person.active ? 'Active' : 'Switched off'}
+        status={person.active ? 'In the team' : 'Left the team'}
         active={person.active}
       />
       <ProfileForm profile={profile} onChange={setProfile} />
       <ErrorNote error={update.error} />
       <Button
-        label={person.active ? 'Save changes' : 'Save and switch on'}
+        label={person.active ? 'Save changes' : 'Save and add back'}
         busy={update.isPending}
         disabled={!isComplete(profile)}
         onPress={() => save(true)}
       />
       <Phones devices={person.devices} />
       <ResetPassword personId={person.id} />
-      {person.active && !isSelf && <Button label="Switch off this person" kind="danger" onPress={confirmSwitchOff} />}
+      {person.active && !isSelf && <Button label="Remove from team" kind="danger" onPress={confirmRemoval} />}
     </Screen>
   );
 }

@@ -14,7 +14,12 @@ export type Pool = pg.Pool;
 export type Queryable = Pick<pg.PoolClient, 'query'>;
 
 export function createPool(connectionString: string): Pool {
-  const pool = new pg.Pool({ connectionString, max: 10 });
+  const pool = new pg.Pool({
+    connectionString,
+    max: 10,
+    // How alike a misspelled name must be to match. The default, 0.6, misses "Sonita" for "Sunita".
+    options: '-c pg_trgm.word_similarity_threshold=0.4',
+  });
   // Without a listener, a dropped idle connection would crash the process.
   pool.on('error', (error) => console.error('Idle database connection failed:', error.message));
   return pool;

@@ -31,11 +31,12 @@ export async function findEntries(
   { before, limit }: { before?: number | undefined; limit: number },
 ): Promise<AuditListItem[]> {
   const { rows } = await db.query<AuditListItem>(
-    `SELECT a.seq, a.action, a.at, author.name AS "byName", subject.name AS "aboutName"
+    `SELECT a.seq, a.action, a.at, author.name AS "byName", coalesce(subject.name, patient.full_name) AS "aboutName"
      FROM audit_log a
      LEFT JOIN users author ON author.id = a.user_id
      LEFT JOIN devices device ON a.entity = 'device' AND device.id = a.entity_id
      LEFT JOIN users subject ON subject.id = CASE a.entity WHEN 'user' THEN a.entity_id ELSE device.user_id END
+     LEFT JOIN patients patient ON a.entity = 'patient' AND patient.id = a.entity_id
      WHERE $1::bigint IS NULL OR a.seq < $1
      ORDER BY a.seq DESC LIMIT $2`,
     [before ?? null, limit],

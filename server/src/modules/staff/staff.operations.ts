@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { normalisePhone } from '@clinic/shared';
 import { AppError } from '../../common/errors.ts';
 import { hashPassword } from '../../common/passwords.ts';
 import type { Queryable } from '../../db/pool.ts';
@@ -12,12 +11,10 @@ import { addStaffInput, resetPasswordInput, signOutDeviceInput, updateStaffInput
 export const addStaff = operation({
   permission: 'staff.manage',
   input: addStaffInput,
-  async run({ tx, session, audit }, { id, password, profile, ...input }) {
-    const phone = normalisePhone(input.phone);
-    if (!phone) throw new AppError('invalid_input', 'Enter a 10-digit Indian mobile number.');
+  async run({ tx, session, audit }, { id, phone, password, profile }) {
     const passwordHash = await hashPassword(password);
     const added = await staff.insertStaff(tx, { id, phone, passwordHash, profile, createdBy: session.user.id });
-    if (!added) throw new AppError('conflict', 'Someone on the staff already uses this phone number.');
+    if (!added) throw new AppError('conflict', 'Someone in the team already uses this phone number.');
     await audit({ action: 'staff.added', entity: 'user', entityId: added.id, after: added });
     return { id: added.id };
   },
@@ -34,7 +31,7 @@ export const updateStaff = operation({
     const after = await staff.updateStaff(tx, id, { profile, active });
     // Without an active owner, nobody could ever manage staff again.
     if (!(await staff.hasActiveOwner(tx))) {
-      throw new AppError('conflict', 'The clinic must keep at least one active owner.');
+      throw new AppError('conflict', 'The clinic needs at least one owner.');
     }
     if (!active) await revokeAllDevices(tx, id);
     const action = active === before.active ? 'staff.updated' : active ? 'staff.switched_on' : 'staff.switched_off';
@@ -68,6 +65,6 @@ export const signOutDevice = operation({
 
 async function requireStaff(tx: Queryable, id: string): Promise<staff.StaffRow> {
   const found = await staff.lockStaff(tx, id);
-  if (!found) throw new AppError('not_found', 'That staff member does not exist.');
+  if (!found) throw new AppError('not_found', 'We could not find that team member.');
   return found;
 }

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import '@/polyfills';
-import { can } from '@clinic/shared';
 import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
 import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
 import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
@@ -13,7 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ApiError } from '@/api/client';
 import { sessionStore } from '@/session/session-store';
-import { useActiveUser, useSessionState } from '@/session/use-session';
+import { usePermissions, useSessionState } from '@/session/use-session';
 import { colors } from '@/ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -32,7 +31,7 @@ export default function RootLayout() {
     PlusJakartaSans_600SemiBold,
   });
   const state = useSessionState();
-  const user = useActiveUser();
+  const may = usePermissions();
   const ready = (fontsReady || fontError !== null) && state.status !== 'loading';
 
   useEffect(() => void sessionStore.restore(), []);
@@ -54,7 +53,12 @@ export default function RootLayout() {
         <Stack.Protected guard={state.status === 'signedOut'}>
           <Stack.Screen name="staff-sign-in" />
         </Stack.Protected>
-        <Stack.Protected guard={user !== null && can(user, 'staff.manage')}>
+        <Stack.Protected guard={may('patients.manage')}>
+          <Stack.Screen name="patients/new" />
+          <Stack.Screen name="patients/[id]/index" />
+          <Stack.Screen name="patients/[id]/edit" />
+        </Stack.Protected>
+        <Stack.Protected guard={may('staff.manage')}>
           <Stack.Screen name="team/[id]" />
         </Stack.Protected>
       </Stack>

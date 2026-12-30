@@ -30,7 +30,7 @@ export default function Team() {
               leading={<Avatar name={person.name} />}
               title={person.name}
               detail={describeRoles(person)}
-              trailing={!person.active && <Chip label="Switched off" tone="neutral" />}
+              trailing={!person.active && <Chip label="Left the team" tone="neutral" />}
               onPress={() => open(person.id)}
             />
           ))}

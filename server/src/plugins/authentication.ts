@@ -47,7 +47,7 @@ export function requirePermission(permission: Permission) {
   return async (request: FastifyRequest): Promise<void> => {
     const { audience, user } = request.session;
     if (audience !== 'staff' || !can(user, permission)) {
-      throw new AppError('not_allowed', 'You do not have permission to see this.');
+      throw new AppError('not_allowed', 'Your role does not allow this. Please ask the owner.');
     }
   };
 }
