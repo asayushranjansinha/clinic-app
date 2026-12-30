@@ -112,6 +112,7 @@ const ACTIONS: Record<string, { icon: LucideIcon; describe: (name: string) => st
   'access.removed': { icon: Smartphone, describe: (name) => `Closed ${name}'s records in the app` },
   'access.signed_out': { icon: Smartphone, describe: (name) => `Signed ${name}'s family out of the app` },
   'login.deleted': { icon: UserRoundX, describe: () => 'A patient deleted their login' },
+  'patient.imported': { icon: UserPlus, describe: (name) => `Brought ${name} over from the old list` },
   'patient.added': { icon: UserPlus, describe: (name) => `Registered ${name}` },
   'patient.updated': { icon: Pencil, describe: (name) => `Changed ${name}'s details` },
   'patient.archived': { icon: UserRoundX, describe: (name) => `Removed ${name} from the patient list` },

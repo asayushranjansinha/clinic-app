@@ -5,7 +5,7 @@ import { phoneSchema } from '../../common/schemas.ts';
 
 export const genderSchema = z.enum(['female', 'male', 'other']);
 
-const details = z.object({
+export const patientDetails = z.object({
   fullName: z.string().trim().min(1, 'Enter the patient’s name.').max(100),
   /** A contact number. Families often share one, and some patients have none. */
   phone: phoneSchema.nullable(),
@@ -19,8 +19,8 @@ const details = z.object({
   whatsappOk: z.boolean(),
 });
 
-export const addPatientInput = z.object({ id: z.uuid(), details });
-export const updatePatientInput = z.object({ id: z.uuid(), version: z.int(), archived: z.boolean(), details });
+export const addPatientInput = z.object({ id: z.uuid(), details: patientDetails });
+export const updatePatientInput = z.object({ id: z.uuid(), version: z.int(), archived: z.boolean(), details: patientDetails });
 
 export const searchBody = z.object({ text: z.string().trim().max(100).default('') });
 export const patientParams = z.object({ id: z.uuid() });
@@ -47,5 +47,5 @@ export const patientReply = z.object({
   sameNumber: z.array(patientSchema),
 });
 
-export type PatientDetails = z.output<typeof details>;
+export type PatientDetails = z.output<typeof patientDetails>;
 export type Patient = z.infer<typeof patientSchema>;

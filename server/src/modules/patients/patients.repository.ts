@@ -8,7 +8,7 @@ const COLUMNS = `id, full_name AS "fullName", phone, birth_year AS "birthYear", 
 
 export async function findNewest(db: Queryable, limit: number): Promise<Patient[]> {
   const { rows } = await db.query<Patient>(
-    `SELECT ${COLUMNS} FROM patients WHERE archived_at IS NULL ORDER BY created_at DESC LIMIT $1`,
+    `SELECT ${COLUMNS} FROM patients WHERE archived_at IS NULL ORDER BY created_at DESC, id DESC LIMIT $1`,
     [limit],
   );
   return rows;
@@ -48,6 +48,14 @@ export async function findSameNumber(db: Queryable, { id, phone }: Patient): Pro
   return rows;
 }
 
+/** What tells one patient from another, for everyone the clinic has ever had. */
+export async function listIdentities(db: Queryable): Promise<Pick<Patient, 'fullName' | 'phone' | 'birthYear'>[]> {
+  const { rows } = await db.query<Pick<Patient, 'fullName' | 'phone' | 'birthYear'>>(
+    'SELECT full_name AS "fullName", phone, birth_year AS "birthYear" FROM patients',
+  );
+  return rows;
+}
+
 export async function lockPatient(tx: Queryable, id: string): Promise<Patient | null> {
   const { rows } = await tx.query<Patient>(`SELECT ${COLUMNS} FROM patients WHERE id = $1 FOR UPDATE`, [id]);
   return rows[0] ?? null;
@@ -55,7 +63,7 @@ export async function lockPatient(tx: Queryable, id: string): Promise<Patient | 
 
 export async function insertPatient(
   tx: Queryable,
-  { id, details, createdBy }: { id: string; details: PatientDetails; createdBy: string },
+  { id, details, createdBy }: { id: string; details: PatientDetails; createdBy: string | null },
 ): Promise<Patient> {
   const { rows } = await tx.query<Patient>(
     `INSERT INTO patients (id, full_name, phone, birth_year, gender, allergies, whatsapp_ok, created_by)

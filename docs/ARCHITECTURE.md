@@ -51,7 +51,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | R8 | Bills as PDF | Built |
 | R9 | Close the cash drawer | Built |
 | R10 | Tell waiting patients the doctor is running late | Built inside the app; messages outside it come with step 9 |
-| R11 | Import the old patient list from Excel | Planned |
+| R11 | Import the old patient list from Excel | Built: a command run once while setting up a clinic |
 | R12 | Merge two records of the same patient | **Suggested** |
 | R13 | Print bills and prescriptions | Built |
 | R14 | Token queue for doctors who do not use fixed times, with emergencies moved up | Built |
@@ -536,6 +536,15 @@ Each patient is listed once, with every reason that applies. The most important 
 | `GET /v1/reports/...` | Owner reports |
 | `POST /v1/webhooks/whatsapp` | Delivery updates, signature checked |
 | `GET /health` | Monitoring |
+
+### Bringing over an old patient list
+
+`npm run import-patients -w server -- patients.xlsx` checks the sheet and says what it would do. Adding `--save` does it.
+
+- The first row holds the headings, in any order: Name (needed), Mobile, Age or Date of birth or Birth year, Gender, Allergies, WhatsApp. Other columns are listed and not used.
+- A row with something unclear is left out and named with its reason, never guessed at.
+- Someone with the same name and number, and a birth year at most one apart, is the same person. So the sheet can be corrected and run again without adding anyone twice.
+- Everyone new is added together or not at all, and each one is logged. WhatsApp stays off unless the sheet says yes.
 
 ## 8. Security
 
