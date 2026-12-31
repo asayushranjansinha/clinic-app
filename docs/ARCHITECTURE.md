@@ -470,7 +470,9 @@ Each code costs money, so the server counts them before sending. All numbers are
 
 - `npm run start:hosted -w server` updates the database, opens the clinic if there is none, and starts the server. It is for hosts without a separate release step.
 - A new clinic holds its name, phone number, the shipped specialties and one owner (`CLINIC_NAME`, `CLINIC_PHONE`, `OWNER_NAME`, `OWNER_PHONE`, `OWNER_PASSWORD`). There are no made-up people: the owner adds the team, hours and prices in the app, and patients sign up themselves. After the first start these settings are ignored.
-- `render.yaml` describes a trial on Render's free plan. That plan deletes the database after 30 days, loses uploaded files at every restart and has no backups, so it must never hold a real clinic.
+- `render.yaml` describes a trial: the server on Render's free plan, and the database on Neon's (PostgreSQL 18, Singapore). `DATABASE_OWNER_URL` is Neon's connection string.
+- Neon's free plan holds 1 GB and does not delete data after a set time, unlike Render's own free database. It runs for 100 compute hours a month, which is about 400 hours at the smallest size. The server's regular checks keep it awake, so it rests only when Render's server sleeps.
+- Files uploaded to the trial are lost at every restart, and there are no backups of our own. It must never hold a real clinic.
 
 ### Booking rules
 
