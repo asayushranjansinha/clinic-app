@@ -28,6 +28,9 @@ export type SendResult =
 /** Never throws: every way it can end is a result. */
 export type MessageSender = (message: OutgoingTemplate) => Promise<SendResult>;
 
+/** For a server without WhatsApp. Nothing is written down, as the message names a real person. */
+export const noSender: MessageSender = async () => ({ outcome: 'refused', retry: false, error: 'not_connected' });
+
 /** Stands in until WhatsApp is connected, and shows what would have been sent. Development only. */
 export const logSender: MessageSender = async ({ to, template }) => {
   console.log(`[development] WhatsApp to ${to}, ${template.name}: ${template.params.join(' | ')}`);

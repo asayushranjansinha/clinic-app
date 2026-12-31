@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
+import { brand } from '@/brand';
 import { type OfflineInputs, worksOffline } from '@/offline/changes';
 import { outbox } from '@/offline/outbox';
 import {
@@ -39,6 +40,9 @@ import type {
 } from './types';
 
 export const useClinic = () => useQuery({ queryKey: ['clinic'], queryFn: readClinic });
+
+/** What the owner called the clinic, or the app's own name until the clinic has answered. */
+export const useClinicName = () => useClinic().data?.name ?? brand.clinicName;
 
 /** The clinic's logo as a data URL. Nothing when there is none. */
 export function useLogo() {

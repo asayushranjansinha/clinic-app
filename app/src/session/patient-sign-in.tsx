@@ -23,7 +23,7 @@ const askForCode = (phone: string) =>
   request<CodeSent>('/v1/patient-auth/code', { method: 'POST', body: { phone } });
 
 export function PatientSignIn() {
-  const isDemo = useClinic().data?.demo;
+  const isInvited = useClinic().data?.demo;
   const [typed, setTyped] = useState('');
   const phone = normalisePhone(typed);
   const code = useMutation({ mutationFn: askForCode });
@@ -35,8 +35,8 @@ export function PatientSignIn() {
 
   return (
     <SignInFrame
-      heading={code.data ? (isDemo ? 'Enter the' : 'Check your') : 'Your clinic,'}
-      softHeading={code.data ? (isDemo ? 'demo code' : 'messages') : 'in your pocket'}
+      heading={code.data ? (isInvited ? 'Enter the' : 'Check your') : 'Your clinic,'}
+      softHeading={code.data ? (isInvited ? 'invite code' : 'messages') : 'in your pocket'}
       footer={
         <>
           <Link href="/staff-sign-in" style={styles.link}>
@@ -59,7 +59,7 @@ export function PatientSignIn() {
           <Field
             label="Mobile number"
             prefix="+91"
-            hint={isDemo ? 'You will need the demo code you were given.' : 'We will send a 6-digit code to sign you in.'}
+            hint={isInvited ? 'You will need the invite code you were given.' : 'We will send a 6-digit code to sign you in.'}
             keyboardType="phone-pad"
             autoComplete="tel"
             textContentType="telephoneNumber"
@@ -68,7 +68,7 @@ export function PatientSignIn() {
           />
           <ErrorNote error={code.error} />
           <Button
-            label={isDemo ? 'Continue' : 'Send code'}
+            label={isInvited ? 'Continue' : 'Send code'}
             busy={code.isPending}
             disabled={!phone}
             onPress={() => phone && code.mutate(phone)}

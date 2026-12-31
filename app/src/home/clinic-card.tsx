@@ -35,10 +35,12 @@ export function ClinicCard({ label, title, detail, chip, canCall = false }: Clin
       </View>
       {clinic && (
         <>
-          <View style={styles.panel}>
-            <MapPin size={18} color={colors.highlight} />
-            <Text variant="caption" color={colors.onPrimary} style={styles.address}>{clinic.address}</Text>
-          </View>
+          {clinic.address !== '' && (
+            <View style={styles.panel}>
+              <MapPin size={18} color={colors.highlight} />
+              <Text variant="caption" color={colors.onPrimary} style={styles.address}>{clinic.address}</Text>
+            </View>
+          )}
           {canCall && (
             <Button
               compact

@@ -39,6 +39,8 @@ export interface TestClinic {
   /** Signs a patient in with a code and accepts the current terms. */
   signInPatient(phone: string): Promise<Tokens>;
   acceptTerms(token: string): Promise<Reply>;
+  /** Takes the clinic and everyone in it away, as before it was opened. */
+  emptyDatabase(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -116,6 +118,11 @@ export async function createClinic(settings: NodeJS.ProcessEnv = {}, gateway: Pa
         payload: Buffer.from(await encoded.arrayBuffer()),
       });
       return { status: response.statusCode, body: response.json() };
+    },
+    async emptyDatabase() {
+      const owner = createPool(forDatabase(DATABASE_OWNER_URL));
+      await owner.query('TRUNCATE clinic_settings, users, services, form_templates CASCADE');
+      await owner.end();
     },
     async addUser(phone, roles = {}) {
       const id = uuidv7();

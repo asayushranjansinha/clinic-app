@@ -14,15 +14,15 @@ import {
   verifyBody,
 } from './auth.schemas.ts';
 import { AuthService } from './auth.service.ts';
-import { DemoLoginCodes } from './demo-login-codes.ts';
+import { InviteCodes } from './invite-codes.ts';
 import { type CodeSender, LoginCodesService } from './login-codes.service.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const tags = ['Sign in'];
 
 export const authRoutes: FastifyPluginAsyncZod<{ sendCode: CodeSender }> = async (app, { sendCode }) => {
-  const { DEMO_LOGIN_CODE: demoCode, SERVER_SECRET: secret } = app.config;
-  const codes = demoCode ? new DemoLoginCodes(demoCode) : new LoginCodesService(app.db, secret, sendCode);
+  const { INVITE_CODE: inviteCode, SERVER_SECRET: secret } = app.config;
+  const codes = inviteCode ? new InviteCodes(inviteCode) : new LoginCodesService(app.db, secret, sendCode);
   const auth = new AuthService(app.db, app.sessions, codes);
 
   const cleanup = setInterval(() => codes.deleteOld().catch((error) => app.log.error(error)), DAY_MS);

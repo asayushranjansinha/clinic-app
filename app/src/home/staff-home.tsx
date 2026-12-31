@@ -3,7 +3,7 @@
 import { runsDesk } from '@clinic/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { RequestsNote } from '@/access/requests-note';
-import { brand } from '@/brand';
+import { useClinicName } from '@/api/queries';
 import { usePermissions, useSession } from '@/session/use-session';
 import { describeRoles } from '@/team/roles';
 import { TurnOnNotifications } from '@/notifications/notification-rows';
@@ -23,6 +23,7 @@ export function StaffHome() {
   const user = useSession()?.user;
   const may = usePermissions();
   const queries = useQueryClient();
+  const clinicName = useClinicName();
   if (!user) return null;
   return (
     <Screen
@@ -34,7 +35,7 @@ export function StaffHome() {
     >
       <ClinicCard
         label="Signed in to"
-        title={brand.clinicName}
+        title={clinicName}
         detail={describeRoles(user)}
         chip={<Chip label="Staff" />}
       />

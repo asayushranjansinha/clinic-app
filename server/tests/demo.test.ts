@@ -9,19 +9,19 @@ import { createClinic, PASSWORD, type TestClinic } from './clinic.ts';
 const CODE = '246810';
 const DEVICE = { deviceName: 'Test phone' };
 const BASE = { DATABASE_URL: process.env.DATABASE_URL, SERVER_SECRET: 'x'.repeat(32) };
-const DEMO = { ...BASE, NODE_ENV: 'demo', DEMO_LOGIN_CODE: CODE };
+const DEMO = { ...BASE, NODE_ENV: 'demo', INVITE_CODE: CODE };
 
 let demo: TestClinic;
 let real: TestClinic;
 before(async () => {
-  [demo, real] = await Promise.all([createClinic({ NODE_ENV: 'demo', DEMO_LOGIN_CODE: CODE }), createClinic()]);
+  [demo, real] = await Promise.all([createClinic({ NODE_ENV: 'demo', INVITE_CODE: CODE }), createClinic()]);
 });
 after(() => Promise.all([demo.close(), real.close()]));
 
 const verify = (clinic: TestClinic, phone: string, code: string) =>
   clinic.call('POST', '/v1/patient-auth/verify', { body: { ...DEVICE, phone, code } });
 
-test('the demo code signs patients in again and again, and nothing is sent', async () => {
+test('the invite code signs patients in again and again, and nothing is sent', async () => {
   const phone = '+919822000001';
   for (let i = 0; i < 7; i++) {
     assert.equal((await demo.call('POST', '/v1/patient-auth/code', { body: { phone } })).status, 200);
@@ -39,20 +39,30 @@ test('an owner still needs the password as well', async () => {
   assert.equal((await login({ password: PASSWORD, code: CODE })).body.step, 'done');
 });
 
-test('guessing the demo code is stopped', async () => {
+test('guessing the invite code is stopped', async () => {
   const phone = '+919822000003';
   for (let i = 0; i < 10; i++) assert.equal((await verify(demo, phone, '000000')).body.error.code, 'wrong_code');
   assert.equal((await verify(demo, phone, CODE)).status, 429);
 });
 
-test('a real clinic does not accept the demo code', async () => {
+test('guessing with many numbers is stopped for everyone', async () => {
+  const guessed = await createClinic({ NODE_ENV: 'demo', INVITE_CODE: CODE });
+  try {
+    for (let i = 0; i < 100; i++) await verify(guessed, `+9198330${String(i).padStart(5, '0')}`, '000000');
+    assert.equal((await verify(guessed, '+919822000005', CODE)).status, 429);
+  } finally {
+    await guessed.close();
+  }
+});
+
+test('a real clinic does not accept the invite code', async () => {
   const phone = '+919822000004';
   await real.call('POST', '/v1/patient-auth/code', { body: { phone } });
   if (real.sent.at(-1)!.code !== CODE) assert.equal((await verify(real, phone, CODE)).body.error.code, 'wrong_code');
 });
 
-test('only a demo server may have a demo code', () => {
-  assert.equal(loadConfig(DEMO).DEMO_LOGIN_CODE, CODE);
+test('only a demo server may have an invite code', () => {
+  assert.equal(loadConfig(DEMO).INVITE_CODE, CODE);
   for (const NODE_ENV of ['production', 'development', 'test']) {
     assert.throws(() => loadConfig({ ...DEMO, NODE_ENV }), /only work together/);
   }

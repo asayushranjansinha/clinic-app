@@ -10,7 +10,8 @@ const WARN_FROM = 0.8;
 /** Warns before the clinic runs out of login codes for the day. Renders nothing on a normal day. */
 export function CodeUsageNote() {
   const { data } = useCodeUsage();
-  if (!data || data.sent < data.limit * WARN_FROM) return null;
+  // A trial clinic signs people in with an invite code, so it has no allowance to run out of.
+  if (!data || data.limit === 0 || data.sent < data.limit * WARN_FROM) return null;
   return (
     <List>
       <Row

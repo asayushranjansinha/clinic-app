@@ -4,7 +4,7 @@ import type { Pool } from './pool.ts';
 
 /**
  * Stops the server unless it and its database agree on being a demo. Without this, one wrong
- * setting could open a real clinic's records to anyone who knows the demo code.
+ * setting could open a real clinic's records to anyone who knows the invite code.
  */
 export async function checkDemoMark(db: Pool, demo: boolean): Promise<void> {
   const { rows } = await db.query<{ isDemo: boolean }>('SELECT is_demo AS "isDemo" FROM clinic_settings');

@@ -3,8 +3,7 @@
 import type { ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLogo } from '@/api/queries';
-import { brand } from '@/brand';
+import { useClinicName, useLogo } from '@/api/queries';
 import { Text } from '@/ui/text';
 import { colors, radius, space } from '@/ui/theme';
 
@@ -18,6 +17,7 @@ interface SignInFrameProps {
 /** The clinic's name, a large two-tone heading and the form, straight on the page. */
 export function SignInFrame({ heading, softHeading, children, footer }: SignInFrameProps) {
   const { data: logo } = useLogo();
+  const clinicName = useClinicName();
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.page}>
@@ -31,7 +31,7 @@ export function SignInFrame({ heading, softHeading, children, footer }: SignInFr
       >
         <View style={styles.clinic}>
           {logo ? <Image source={{ uri: logo }} resizeMode="contain" style={styles.logo} /> : <View style={styles.dot} />}
-          <Text variant="label">{brand.clinicName}</Text>
+          <Text variant="label">{clinicName}</Text>
         </View>
         <Text variant="display">
           {heading}

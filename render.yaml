@@ -1,0 +1,55 @@
+# Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
+
+# A trial clinic on Render's free plan: people sign in with an invite code.
+# Never for a real clinic. The free database is deleted after 30 days, uploaded files
+# are lost at every restart, and nothing is backed up.
+services:
+  - type: web
+    name: clinic-trial
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    # A new version goes online only when someone asks for it.
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --omit=dev --workspace=server --workspace=shared
+    startCommand: npm run start:hosted -w server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "26.15.1"
+      - key: NODE_ENV
+        value: demo
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "true"
+      - key: DATABASE_OWNER_URL
+        fromDatabase:
+          name: clinic-trial-db
+          property: connectionString
+      - key: DB_APP_PASSWORD
+        generateValue: true
+      - key: SERVER_SECRET
+        generateValue: true
+      # Render asks for these once, when the trial is created.
+      - key: INVITE_CODE
+        sync: false
+      - key: CLINIC_NAME
+        sync: false
+      - key: CLINIC_PHONE
+        sync: false
+      - key: OWNER_NAME
+        sync: false
+      - key: OWNER_PHONE
+        sync: false
+      - key: OWNER_PASSWORD
+        sync: false
+
+databases:
+  - name: clinic-trial-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "18"
+    # Only the server can reach it.
+    ipAllowList: []

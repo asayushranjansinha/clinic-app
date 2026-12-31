@@ -7,12 +7,18 @@ import type { CodePurpose } from './login-codes.repository.ts';
 import type { LoginCodes } from './login-codes.service.ts';
 
 const MAX_WRONG_CODES = 10;
+/** Across all numbers, so nobody can find the code by trying a few times with each of many numbers. */
+const MAX_WRONG_CODES_TOTAL = 100;
 const BLOCK_MINUTES = 15;
 
-/** One fixed code for every number, so visitors can try the app without a message being sent. */
-export class DemoLoginCodes implements LoginCodes {
+/**
+ * One fixed code for everyone who was invited, so nothing has to be sent. It does not prove
+ * whose number was typed: only a trial clinic may use it.
+ */
+export class InviteCodes implements LoginCodes {
   readonly #code: string;
   readonly #failures = new FailedAttempts(MAX_WRONG_CODES, BLOCK_MINUTES);
+  readonly #allFailures = new FailedAttempts(MAX_WRONG_CODES_TOTAL, BLOCK_MINUTES);
 
   constructor(code: string) {
     this.#code = code;
@@ -23,14 +29,15 @@ export class DemoLoginCodes implements LoginCodes {
   }
 
   async consume(phone: string, _purpose: CodePurpose, code: string): Promise<void> {
-    if (this.#failures.isBlocked(phone)) {
+    if (this.#failures.isBlocked(phone) || this.#allFailures.isBlocked('all')) {
       throw new AppError('too_many_requests', `Too many wrong codes. Try again in ${BLOCK_MINUTES} minutes.`, {
         retryAfterSeconds: BLOCK_MINUTES * 60,
       });
     }
     if (!timingSafeEqual(digest(code), digest(this.#code))) {
       this.#failures.record(phone);
-      throw new AppError('wrong_code', 'That is not the demo code.');
+      this.#allFailures.record('all');
+      throw new AppError('wrong_code', 'That is not the invite code.');
     }
     this.#failures.clear(phone);
   }

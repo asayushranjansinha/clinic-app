@@ -22,7 +22,7 @@ interface CodeStepProps {
 }
 
 export function CodeStep({ phone, resendAfterSeconds, onVerify, onResend, onChangeNumber }: CodeStepProps) {
-  const isDemo = useClinic().data?.demo;
+  const isInvited = useClinic().data?.demo;
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -70,7 +70,7 @@ export function CodeStep({ phone, resendAfterSeconds, onVerify, onResend, onChan
   return (
     <>
       <Text>
-        {isDemo ? 'Enter the demo code to sign in as' : 'Enter the 6-digit code sent to'}
+        {isInvited ? 'Enter the invite code to sign in as' : 'Enter the 6-digit code sent to'}
         {'\n'}
         <Text variant="label">{formatPhone(phone)}</Text>
       </Text>
@@ -96,7 +96,7 @@ export function CodeStep({ phone, resendAfterSeconds, onVerify, onResend, onChan
         />
       </Pressable>
       <ErrorNote error={error} />
-      {!isDemo && (
+      {!isInvited && (
         <Button
           label={wait > 0 ? `Send again in ${formatWait(wait)}` : 'Send a new code'}
           kind="soft"

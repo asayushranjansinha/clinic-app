@@ -455,15 +455,22 @@ Each code costs money, so the server counts them before sending. All numbers are
 - Patients stay signed in for 180 days from last use, so most need a code only once per phone.
 - Codes older than 7 days are deleted daily.
 
-### Demo server
+### Trial clinic, with an invite code
 
-- `NODE_ENV=demo` with `DEMO_LOGIN_CODE` (6 digits) lets visitors try the app with one fixed code for every number. Nothing is sent, and the limits on codes do not apply. Staff still need their password.
+- `NODE_ENV=demo` with `INVITE_CODE` (6 digits) lets invited people use the app before login codes can be sent. The same code works for every number. Staff still need their password.
+- The code does not prove whose number was typed: anyone who has it can open the records kept under any number. So a trial is for people trying the app, not for real medical details.
 - Two locks keep that code away from real clinics:
-  1. The server refuses to start with a demo code in any other mode, and in demo mode without one.
-  2. The database must have been created as a demo (`clinic_settings.is_demo`). The mark is set once and can never change, and a server refuses a database of the other kind.
-- A demo refuses to start with a WhatsApp key or real payment keys. After 10 wrong codes, a number waits 15 minutes.
-- The sign-in pages ask for the demo code instead of promising a message.
-- `npm run migrate` and then `npm run seed`, with the demo server's settings and an empty database, create the made-up clinic.
+  1. The server refuses to start with an invite code in any other mode, and in demo mode without one.
+  2. The database must have been created as a trial (`clinic_settings.is_demo`). The mark is set once and can never change, and a server refuses a database of the other kind. Moving on to a real clinic means a new database.
+- A trial refuses to start with a WhatsApp key or real payment keys. Messages that would go by WhatsApp are marked as not sent, and nothing about them is logged.
+- After 10 wrong codes, a number waits 15 minutes. After 100 across all numbers, everyone does, so the code cannot be guessed by changing numbers.
+- The sign-in pages ask for the invite code instead of promising a message.
+
+### Opening a clinic online
+
+- `npm run start:hosted -w server` updates the database, opens the clinic if there is none, and starts the server. It is for hosts without a separate release step.
+- A new clinic holds its name, phone number, the shipped specialties and one owner (`CLINIC_NAME`, `CLINIC_PHONE`, `OWNER_NAME`, `OWNER_PHONE`, `OWNER_PASSWORD`). There are no made-up people: the owner adds the team, hours and prices in the app, and patients sign up themselves. After the first start these settings are ignored.
+- `render.yaml` describes a trial on Render's free plan. That plan deletes the database after 30 days, loses uploaded files at every restart and has no backups, so it must never hold a real clinic.
 
 ### Booking rules
 

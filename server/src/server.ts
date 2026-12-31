@@ -12,7 +12,7 @@ import { expoSender } from './push/expo.ts';
 import { simulatorSender } from './push/simulator.ts';
 import { cloudApiSender } from './whatsapp/cloud-api.ts';
 import { whatsAppCodeSender } from './whatsapp/login-code.ts';
-import { logSender } from './whatsapp/sender.ts';
+import { logSender, noSender } from './whatsapp/sender.ts';
 
 const config = loadConfig();
 const { WHATSAPP_TOKEN: token, WHATSAPP_PHONE_NUMBER_ID: phoneNumberId, WHATSAPP_LOGIN_CODES: sendsCodes } = config;
@@ -41,7 +41,8 @@ if (standIn) await app.register(standIn.pages);
 
 const { EXPO_ACCESS_TOKEN: expoToken } = config;
 const push = config.NODE_ENV === 'development' && !expoToken ? simulatorSender : expoSender(expoToken);
-const stopDelivery = startDelivery(pool, { push, whatsApp: whatsApp ?? logSender }, app.log);
+const withoutWhatsApp = config.NODE_ENV === 'development' ? logSender : noSender;
+const stopDelivery = startDelivery(pool, { push, whatsApp: whatsApp ?? withoutWhatsApp }, app.log);
 const stopNotifications = startNotifications(pool, push, app.log);
 const stopPaymentJobs = gateway ? startPaymentJobs({ db: pool, gateway }, app.log) : async () => {};
 
