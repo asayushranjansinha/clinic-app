@@ -25,7 +25,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | P6 | See treatment plan and progress, with the tooth or body area named | Built |
 | P7 | Open prescriptions, shared scans, photos and visit summary | Built |
 | P8 | See bills, payments and balance; pay by UPI QR | Built |
-| P9 | Pay inside the app | Planned (needs payment gateway) |
+| P9 | Pay inside the app | Built; real payments need the clinic's own Razorpay or PhonePe account |
 | P10 | Upload old reports and photos | Built |
 | P11 | Reminders and after-care instructions | Built; WhatsApp reminders start once Meta approves the wording |
 | P12 | Fill in medical history before the first visit: conditions, current medicines, pregnancy, allergies | Built |
@@ -225,7 +225,7 @@ erDiagram
   INVOICES ||--o{ PAYMENTS : "settled by"
 ```
 
-### The 28 tables
+### The 30 tables
 
 | Table | Why it exists | Main columns |
 |---|---|---|
@@ -250,6 +250,8 @@ erDiagram
 | `files` | Photos, scans, test reports, old records, PDFs | patient_id, visit_id, kind, storage_key, mime, bytes, sha256, uploaded_by, shared_at |
 | `invoices` | What the patient was charged | number, patient_id, lines (jsonb, each with its treatment), discount, total, issued_on, status, void_reason |
 | `payments` | Money that moved, including refunds and advances | patient_id, invoice_id, receipt_id, kind, amount, mode, received_at, received_by, refund_of, note, voided_at, voided_by, void_reason |
+| `online_payments` | One attempt to pay in the app; its id is also the receipt id, so money is never counted twice | patient_id, user_id, amount, status, link_id, url, gateway_payment_id, expires_at, next_check_at |
+| `online_refunds` | Money going back through the gateway; its id is the refund's receipt id | online_payment_id, amount, status, gateway_refund_id, error, next_try_at |
 | `cash_closes` | The daily drawer count | day, expected, counted, closed_by, note |
 | `follow_ups` | Calls and messages made, reminders for later, "not coming back" | patient_id, action, note, snooze_until, user_id, at |
 | `messages` | WhatsApp messages and their delivery | patient_id, appointment_id, visit_at, kind, params, body, file_id, status, provider_id, error, attempts, dedupe_key, next_try_at, expires_at, sent_by |
@@ -325,6 +327,10 @@ Primary keys are indexed automatically. These are added because a specific scree
 | `payments` | (received_at) | Today's collection |
 | `payments` | (receipt_id) | Everything one payment covered |
 | `payments` | (refund_of) where a refund | What was already given back |
+| `online_payments` | unique (patient_id) where being opened or open | Two pages cannot be paid for the same bills |
+| `online_payments` | (next_check_at) where something is left to check | The next payment to ask the gateway about |
+| `online_payments` | unique (link_id), unique (gateway_payment_id) | One payment page and one payment each |
+| `online_refunds` | (next_try_at) where not finished | The next refund to send or ask about |
 | `follow_ups` | (patient_id, at desc) | Last contact |
 | `messages` | (patient_id, created_at desc) | Message history |
 | `messages` | (next_try_at) where queued or being sent | The next message to send |
@@ -519,8 +525,21 @@ Each patient is listed once, with every reason that applies. The most important 
 ### Needs outside accounts
 
 - Login codes by WhatsApp or SMS: a messaging account. In development the code is printed in the server log.
-- Paying online: a payment gateway account. Until then the app shows the clinic's UPI QR code and reception records the payment.
+- Paying online: the clinic's own Razorpay or PhonePe account. Without it, the app shows the clinic's UPI QR code and reception records the payment.
 - Push notifications: Apple and Google developer accounts.
+
+### Paying online
+
+- Each clinic uses one provider, Razorpay or PhonePe. The rest of the server only knows a small `PaymentGateway` interface (`server/src/payment-gateways`), so another provider is one more file there.
+- The patient pays everything that is due, on a page hosted by the provider. Card and bank details never reach this app or server. The provider is told the amount and the bill numbers, never the patient's name or treatment.
+- Only the server decides that something was paid, by asking the provider. It asks while the patient waits, by itself every minute, and hourly for a day after a page closed. Razorpay's webhook only makes it ask sooner; PhonePe's is not used, because asking is enough.
+- One page per patient can be open, for 20 minutes. A changed bill replaces it, so nobody is offered an old amount. PhonePe cannot close a page early; if someone still pays on an old one, the money becomes an advance.
+- Staff can neither enter nor cancel an online payment. The owner gives money back from an advance that was paid online, and it returns to the same card or account. If the bank turns it down, the advance is back and the activity log says so.
+- Settings in `server/.env`, for one provider only:
+  - Razorpay: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` once the internet can reach the server.
+  - PhonePe: `PHONEPE_CLIENT_ID`, `PHONEPE_CLIENT_SECRET`, `PHONEPE_CLIENT_VERSION`. It uses the sandbox until `PHONEPE_LIVE=true`, which also needs `PUBLIC_URL`.
+  - Neither: in development a stand-in page takes test money; in production patients only see the UPI QR code.
+- Before a clinic changes its provider, open refunds should be finished, because the new one does not know the old payments.
 
 ## 7. API
 
@@ -538,6 +557,8 @@ Each patient is listed once, with every reason that applies. The most important 
 | `GET /v1/me/people`, `/doctors`, `/slots`, `/visits`, `/visits/:id/queue` | A patient's family, the doctors, free times, their visits and their place in today's queue |
 | `GET /v1/me/people/:id/record`, `/account`, `/history` | A confirmed person's visits, treatments and prescriptions, their bills, and their medical history |
 | `GET`, `POST /v1/me/people/:id/files`, `GET /v1/me/files/:id` | List, add and open files on the patient side |
+| `POST /v1/me/people/:id/payments`, `GET /v1/me/payments/:id` | Open a page to pay what is due, and ask whether the money arrived |
+| `POST /v1/webhooks/razorpay` | Razorpay's news about payments, accepted only with its signature |
 | `GET /v1/requests`, `GET /v1/patients/:id/access` | What came from the app and waits for an answer, and who may see a record (staff) |
 | `GET /v1/doctors` | Doctors with their weekly hours and coming time off (staff) |
 | `GET /v1/slots` | Free times or remaining tokens for a doctor on a day |
@@ -589,7 +610,7 @@ Every step is reviewed before the next one starts. "Done when" is checked on a r
 |---|---|---|---|
 | 0. Review | This document agreed; suggested features accepted or dropped | All | You approve it in writing |
 | 1. Screen design | Every staff and patient screen as pictures, no code | All | You approve the look and the flow |
-| 2. Foundation | Project setup, all 28 tables, migrations, staff logins, roles, audit log, versioned terms | O5, O7, A1, A6 | Each role is refused everything the role table forbids |
+| 2. Foundation | Project setup, all 30 tables, migrations, staff logins, roles, audit log, versioned terms | O5, O7, A1, A6 | Each role is refused everything the role table forbids |
 | 3. Clinic day | Patients, specialty setups, doctor hours, times and tokens, appointments, visit forms, health readings, treatments | R1-R4, R14, D1-D4, D8-D10, D13, D14, O12 | Two people booking the same time or token at once never both get it, and one day runs correctly in all three setups |
 | 4. Money | Invoices, payments, advances, refunds, cash close | R7, R9, O3, O4, O6 | Balances stay correct through part payments, cancellations and refunds |
 | 5. Staff app | Staff screens on the real backend, offline saving and syncing, app lock | A2, A3 | A full clinic day with the internet cut loses and repeats nothing |

@@ -324,6 +324,8 @@ export interface Account {
   due: number;
   /** Paid in, but not used by a bill yet. */
   advance: number;
+  /** The part of the advance that can go back the way it was paid online. */
+  onlineAdvance: number;
   bills: Bill[];
   receipts: Receipt[];
   unbilled: { id: string; title: string; price: number }[];

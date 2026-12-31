@@ -42,6 +42,8 @@ export const myAccountReply = z.object({
   receipts: z.array(receiptSchema.pick({ id: true, kind: true, amount: true, mode: true, at: true, bills: true })),
   /** Where to pay by UPI, when the clinic set it up. */
   upiId: z.string().nullable(),
+  /** Whether the clinic takes payments inside the app. */
+  paysOnline: z.boolean(),
 });
 
 const myFile = patientFileSchema.omit({ visitId: true, addedBy: true, shared: true }).extend({

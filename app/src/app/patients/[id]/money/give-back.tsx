@@ -12,7 +12,7 @@ export default function GiveBackScreen() {
   return (
     <Screen back title="Give money back">
       {data ? (
-        <GiveBackForm patientId={id} advance={data.advance} />
+        <GiveBackForm patientId={id} advance={data.advance} onlineAdvance={data.onlineAdvance} />
       ) : (
         <Pending error={error} onRetry={() => void refetch()} />
       )}

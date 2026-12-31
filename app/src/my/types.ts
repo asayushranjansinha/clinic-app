@@ -70,6 +70,8 @@ export interface MyAccount extends Pick<Account, 'today' | 'due' | 'advance'> {
   receipts: Pick<Receipt, 'id' | 'kind' | 'amount' | 'mode' | 'at' | 'bills'>[];
   /** Where to pay by UPI, when the clinic set it up. */
   upiId: string | null;
+  /** Whether the clinic takes payments inside the app. */
+  paysOnline: boolean;
 }
 
 export interface MyFile extends Pick<PatientFile, 'id' | 'kind' | 'title' | 'type' | 'addedOn'> {

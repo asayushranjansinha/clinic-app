@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { AppError } from '../../common/errors.ts';
+import { acceptRawJson, isSame, isSignedBy } from '../../common/signature.ts';
 import { applyReport } from './messages.repository.ts';
 
 const statusSchema = z.object({
@@ -25,11 +25,7 @@ export const whatsAppWebhook: FastifyPluginAsync<{ appSecret: string; verifyToke
   app,
   { appSecret, verifyToken },
 ) => {
-  // The signature covers the exact bytes. This parser applies to these routes only.
-  app.removeContentTypeParser('application/json');
-  app.addContentTypeParser('application/json', { parseAs: 'buffer', bodyLimit: 3 * 1024 * 1024 }, (_request, body, done) =>
-    done(null, body),
-  );
+  acceptRawJson(app);
 
   /** Meta calls this once, when the address is entered in its dashboard. */
   app.get<{ Querystring: Record<string, string | undefined> }>('/webhooks/whatsapp', { config }, async (request, reply) => {
@@ -42,8 +38,7 @@ export const whatsAppWebhook: FastifyPluginAsync<{ appSecret: string; verifyToke
 
   app.post<{ Body: Buffer }>('/webhooks/whatsapp', { config }, async (request) => {
     const signature = String(request.headers['x-hub-signature-256'] ?? '').replace(/^sha256=/, '');
-    const expected = createHmac('sha256', appSecret).update(request.body ?? '').digest();
-    if (!isSame(Buffer.from(signature, 'hex'), expected)) throw new AppError('not_allowed', 'Wrong signature.');
+    if (!isSignedBy(appSecret, request.body, signature)) throw new AppError('not_allowed', 'Wrong signature.');
 
     const event = eventSchema.safeParse(JSON.parse(request.body.toString('utf8')));
     // Other kinds of events are welcome but not used. Refusing them would make Meta send them again for days.
@@ -59,7 +54,3 @@ export const whatsAppWebhook: FastifyPluginAsync<{ appSecret: string; verifyToke
     return { ok: true };
   });
 };
-
-function isSame(a: Buffer, b: Buffer): boolean {
-  return a.length === b.length && timingSafeEqual(a, b);
-}

@@ -18,6 +18,9 @@ import { legalRoutes } from './modules/legal/legal.routes.ts';
 import { meRoutes } from './modules/me/me.routes.ts';
 import { recordsRoutes } from './modules/me/records.routes.ts';
 import { whatsAppWebhook } from './modules/messages/webhook.routes.ts';
+import { onlinePaymentsRoutes } from './modules/online-payments/online-payments.routes.ts';
+import { paymentReturn } from './modules/online-payments/return.routes.ts';
+import { razorpayWebhook } from './modules/online-payments/webhook.routes.ts';
 import { operationsRoutes } from './modules/operations/operations.routes.ts';
 import { patientsRoutes } from './modules/patients/patients.routes.ts';
 import { recoveryRoutes } from './modules/recovery/recovery.routes.ts';
@@ -28,12 +31,15 @@ import { apiDocs } from './plugins/api-docs.ts';
 import { authentication } from './plugins/authentication.ts';
 import { errorHandling } from './plugins/error-handling.ts';
 import { security } from './plugins/security.ts';
+import type { PaymentGateway } from './payment-gateways/gateway.ts';
 
 declare module 'fastify' {
   interface FastifyInstance {
     config: Config;
     db: Pool;
     storage: FileStorage;
+    /** Null when patients cannot pay inside the app. */
+    gateway: PaymentGateway | null;
   }
 }
 
@@ -41,10 +47,11 @@ export interface AppDeps {
   config: Config;
   pool: Pool;
   sendCode: CodeSender;
+  gateway?: PaymentGateway | null;
 }
 
 /** Builds the server without opening a port, so tests can call it directly. */
-export async function buildApp({ config, pool, sendCode }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ config, pool, sendCode, gateway = null }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     trustProxy: config.TRUST_PROXY,
     bodyLimit: 256 * 1024,
@@ -59,6 +66,7 @@ export async function buildApp({ config, pool, sendCode }: AppDeps): Promise<Fas
   app.decorate('config', config);
   app.decorate('db', pool);
   app.decorate('storage', new FileStorage(config.FILES_DIR));
+  app.decorate('gateway', gateway);
 
   await app.register(errorHandling);
   await app.register(security);
@@ -90,8 +98,12 @@ export async function buildApp({ config, pool, sendCode }: AppDeps): Promise<Fas
       await v1.register(auditRoutes);
       await v1.register(meRoutes);
       await v1.register(recordsRoutes);
+      await v1.register(onlinePaymentsRoutes);
+      await v1.register(paymentReturn);
       const { WHATSAPP_APP_SECRET: appSecret, WHATSAPP_VERIFY_TOKEN: verifyToken } = config;
       if (appSecret && verifyToken) await v1.register(whatsAppWebhook, { appSecret, verifyToken });
+      const { RAZORPAY_WEBHOOK_SECRET: secret } = config;
+      if (gateway && secret) await v1.register(razorpayWebhook, { secret, gateway });
     },
     { prefix: '/v1' },
   );

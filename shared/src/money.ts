@@ -17,8 +17,12 @@ export function parseMoney(text: string): number | null {
   return match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : null;
 }
 
-export type PaymentMode = 'cash' | 'upi' | 'card';
-export const PAYMENT_MODES: Readonly<Record<PaymentMode, string>> = { cash: 'Cash', upi: 'UPI', card: 'Card' };
+/** How money changes hands at the clinic itself. */
+export type DeskMode = 'cash' | 'upi' | 'card';
+/** "online" is money patients pay in the app through the payment gateway. */
+export type PaymentMode = DeskMode | 'online';
+export const DESK_MODES: readonly DeskMode[] = ['cash', 'upi', 'card'];
+export const PAYMENT_MODES: Readonly<Record<PaymentMode, string>> = { cash: 'Cash', upi: 'UPI', card: 'Card', online: 'Online' };
 
 interface UpiPayment {
   upiId: string;

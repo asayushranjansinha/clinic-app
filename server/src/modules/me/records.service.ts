@@ -48,7 +48,12 @@ export async function getMyRecord(db: Pool, userId: string, personId: string): P
   };
 }
 
-export async function getMyAccount(db: Pool, userId: string, personId: string): Promise<MyAccount> {
+export async function getMyAccount(
+  db: Pool,
+  userId: string,
+  personId: string,
+  { paysOnline }: { paysOnline: boolean },
+): Promise<MyAccount> {
   await requireConfirmed(db, userId, personId);
   const [{ today, due, advance, bills, receipts }, clinic] = await Promise.all([
     getAccount(db, personId),
@@ -61,6 +66,7 @@ export async function getMyAccount(db: Pool, userId: string, personId: string): 
     bills: bills.filter(({ cancelled }) => !cancelled),
     receipts: receipts.filter(({ cancelReason }) => cancelReason === null),
     upiId: clinic?.upiId ?? null,
+    paysOnline,
   };
 }
 
@@ -113,7 +119,7 @@ async function requireMine(db: Queryable, userId: string, personId: string): Pro
   return person;
 }
 
-async function requireConfirmed(db: Queryable, userId: string, personId: string): Promise<void> {
+export async function requireConfirmed(db: Queryable, userId: string, personId: string): Promise<void> {
   if (!(await requireMine(db, userId, personId)).confirmed) throw notConfirmed();
 }
 

@@ -8,7 +8,7 @@ import type { Money, OpenBill } from './settle.ts';
 
 /** One receipt may be several rows, one for each bill it paid. */
 const RECEIPT = `p.receipt_id AS id, p.kind, sum(p.amount) AS amount, p.mode,
-  p.received_at AS at, u.name AS "byName",
+  p.received_at AS at, coalesce(u.name, 'Patient') AS "byName",
   coalesce(array_agg(DISTINCT i.number) FILTER (WHERE i.id IS NOT NULL), '{}') AS bills,
   p.note, p.void_reason AS "cancelReason"`;
 const JOINS = 'payments p JOIN users u ON u.id = p.received_by LEFT JOIN invoices i ON i.id = p.invoice_id';
@@ -55,6 +55,29 @@ export async function listMoney(db: Queryable, patientId: string): Promise<Money
   return rows;
 }
 
+export interface OnlineAdvance {
+  /** The row in payments. */
+  id: string;
+  /** Also the id of the online payment. */
+  receiptId: string;
+  /** What can still go back. */
+  left: number;
+}
+
+/** Advances that were paid online, the oldest first. */
+export async function listOnlineAdvance(db: Queryable, patientId: string): Promise<OnlineAdvance[]> {
+  const { rows } = await db.query<OnlineAdvance>(
+    `SELECT * FROM (
+       SELECT p.id, p.receipt_id AS "receiptId", p.received_at,
+              p.amount - coalesce((SELECT sum(r.amount) FROM payments r WHERE r.refund_of = p.id AND r.voided_at IS NULL), 0) AS left
+       FROM payments p
+       WHERE p.patient_id = $1 AND p.kind = 'payment' AND p.mode = 'online' AND p.invoice_id IS NULL AND p.voided_at IS NULL
+     ) advance WHERE advance.left > 0 ORDER BY received_at, id`,
+    [patientId],
+  );
+  return rows.map(({ id, receiptId, left }) => ({ id, receiptId, left }));
+}
+
 export interface NewPayment {
   receiptId: string;
   patientId: string;
@@ -99,6 +122,8 @@ export interface ReceiptState {
   amount: number;
   mode: PaymentMode;
   cancelled: boolean;
+  /** Who received the money or gave it back. */
+  byId: string;
   /** How much of it was given back to the patient since. */
   refunded: number;
 }
@@ -106,9 +131,9 @@ export interface ReceiptState {
 export async function lockReceipt(tx: Queryable, id: string): Promise<ReceiptState | null> {
   await tx.query('SELECT 1 FROM payments WHERE receipt_id = $1 FOR UPDATE', [id]);
   const { rows } = await tx.query<ReceiptState>(
-    `SELECT p.patient_id AS "patientId", p.kind, sum(p.amount) AS amount, p.mode, p.voided_at IS NOT NULL AS cancelled,
+    `SELECT p.patient_id AS "patientId", p.kind, sum(p.amount) AS amount, p.mode, p.voided_at IS NOT NULL AS cancelled, p.received_by AS "byId",
             coalesce(sum((SELECT sum(r.amount) FROM payments r WHERE r.refund_of = p.id AND r.voided_at IS NULL)), 0) AS refunded
-     FROM payments p WHERE p.receipt_id = $1 GROUP BY p.patient_id, p.kind, p.mode, p.voided_at`,
+     FROM payments p WHERE p.receipt_id = $1 GROUP BY p.patient_id, p.kind, p.mode, p.voided_at, p.received_by`,
     [id],
   );
   return rows[0] ?? null;

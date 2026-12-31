@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import type { FastifyBaseLogger } from 'fastify';
+import { repeat } from '../../common/repeat.ts';
 import type { Pool } from '../../db/pool.ts';
 import type { MessageSender } from '../../whatsapp/sender.ts';
 import * as messages from './messages.repository.ts';
@@ -48,29 +49,4 @@ export function startDelivery(pool: Pool, send: MessageSender, log: FastifyBaseL
     repeat(REMINDER_CHECK_MS, () => queueReminders(pool), log),
   ];
   return async () => void (await Promise.all(jobs.map((stop) => stop())));
-}
-
-/** Runs a job again and again, never two at once. */
-function repeat(everyMs: number, job: () => Promise<unknown>, log: FastifyBaseLogger): () => Promise<void> {
-  let stopped = false;
-  let timer: NodeJS.Timeout | undefined;
-  let running = Promise.resolve();
-  const run = async () => {
-    try {
-      await job();
-    } catch (error) {
-      log.error(error);
-    }
-    if (!stopped) schedule(everyMs);
-  };
-  const schedule = (delayMs: number) => {
-    timer = setTimeout(() => (running = run()), delayMs);
-    timer.unref();
-  };
-  schedule(0);
-  return () => {
-    stopped = true;
-    clearTimeout(timer);
-    return running;
-  };
 }

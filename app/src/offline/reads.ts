@@ -235,7 +235,7 @@ export const readRecord = async (patientId: string): Promise<PatientRecord> =>
 
 export const readAccount = async (patientId: string): Promise<Account> =>
   showAccount(
-    await readAbout<Account>(patientId, 'account', { today: '', due: 0, advance: 0, bills: [], receipts: [], unbilled: [] }),
+    await readAbout<Account>(patientId, 'account', { today: '', due: 0, advance: 0, onlineAdvance: 0, bills: [], receipts: [], unbilled: [] }),
     patientId,
     outbox.waiting(),
     known,

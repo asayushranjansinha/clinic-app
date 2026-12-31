@@ -3,7 +3,7 @@
 import { formatMoney } from '@clinic/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { QrCode } from 'lucide-react-native';
+import { Wallet } from 'lucide-react-native';
 import { BalanceCard } from '@/money/balance-card';
 import { billStatus, describeLines, describeReceipt, signedAmount } from '@/money/describe';
 import { myAccount, useMyPeople } from '@/my/queries';
@@ -38,14 +38,14 @@ export default function MyMoneyScreen() {
 
 function Entries({ personId, account }: { personId: string; account: MyAccount }) {
   const router = useRouter();
-  const { today, due, bills, receipts, upiId } = account;
+  const { today, due, bills, receipts, upiId, paysOnline } = account;
   const params = { id: personId };
   return (
     <>
-      {due > 0 && upiId && (
+      {due > 0 && (paysOnline || upiId) && (
         <Button
-          label="Pay by UPI"
-          icon={QrCode}
+          label={`Pay ${formatMoney(due)}`}
+          icon={Wallet}
           onPress={() => router.push({ pathname: '/my/people/[id]/money/pay', params })}
         />
       )}

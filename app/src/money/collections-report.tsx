@@ -2,7 +2,7 @@
 
 import { formatMoney, PAYMENT_MODES, type PaymentMode } from '@clinic/shared';
 import { useRouter } from 'expo-router';
-import { Banknote, CreditCard, type LucideIcon, Smartphone } from 'lucide-react-native';
+import { Banknote, CreditCard, Globe, type LucideIcon, Smartphone } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import type { Collections } from '@/api/types';
 import { HeroCard, Stat } from '@/ui/card';
@@ -12,7 +12,7 @@ import { Text } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
 import { describeReceipt, signedAmount } from './describe';
 
-const ICONS: Record<PaymentMode, LucideIcon> = { cash: Banknote, upi: Smartphone, card: CreditCard };
+const ICONS: Record<PaymentMode, LucideIcon> = { cash: Banknote, upi: Smartphone, card: CreditCard, online: Globe };
 const MODES = Object.keys(PAYMENT_MODES) as PaymentMode[];
 const sum = (amounts: Record<PaymentMode, number>) => MODES.reduce((all, mode) => all + amounts[mode], 0);
 
@@ -31,7 +31,7 @@ export function CollectionsReport({ report }: { report: Collections }) {
         </View>
       </HeroCard>
       <List>
-        {MODES.map((mode) => (
+        {MODES.filter((mode) => mode !== 'online' || received.online > 0 || givenBack.online > 0).map((mode) => (
           <Row
             key={mode}
             icon={ICONS[mode]}

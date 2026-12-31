@@ -50,7 +50,8 @@
           "photosPermission": "Choose photos of reports and treatments for a patient's record.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "scheme": "clinic",
     "experiments": {

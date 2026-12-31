@@ -27,7 +27,8 @@ export const recordsRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/me/people/:id/account',
     { schema: { tags, params: idParams, response: { 200: myAccountReply } } },
-    async (request) => getMyAccount(app.db, request.session.user.id, request.params.id),
+    async (request) =>
+      getMyAccount(app.db, request.session.user.id, request.params.id, { paysOnline: app.gateway !== null }),
   );
 
   app.get(

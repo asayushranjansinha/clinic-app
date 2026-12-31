@@ -27,6 +27,7 @@ export function describeBalance({ due, advance, incomplete }: Pick<Account, 'due
 }
 
 export function describeReceipt({ kind, mode }: Pick<Receipt, 'kind' | 'mode'>): string {
+  if (mode === 'online') return kind === 'payment' ? 'Paid online' : 'Given back online';
   return kind === 'payment' ? `Paid by ${wayOf(mode)}` : `Given back by ${wayOf(mode)}`;
 }
 

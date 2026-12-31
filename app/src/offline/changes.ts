@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import type { Answers, AppointmentStatus, Medicine, PaymentMode, Reading } from '@clinic/shared';
+import type { Answers, AppointmentStatus, DeskMode, Medicine, Reading } from '@clinic/shared';
 import type { PatientDetails, Slot } from '@/api/types';
 
 /** Changes that can be made without internet, with what each one carries to the server. */
@@ -40,7 +40,7 @@ export interface OfflineInputs {
     advice: string | null;
     replacesId: string | null;
   };
-  take_payment: { id: string; patientId: string; amount: number; mode: PaymentMode; billId: string | null };
+  take_payment: { id: string; patientId: string; amount: number; mode: DeskMode; billId: string | null };
 }
 
 export type OfflineType = keyof OfflineInputs;

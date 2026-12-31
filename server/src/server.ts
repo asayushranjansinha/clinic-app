@@ -4,6 +4,9 @@ import { buildApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { createPool } from './db/pool.ts';
 import { startDelivery } from './modules/messages/delivery.ts';
+import { startPaymentJobs } from './modules/online-payments/jobs.ts';
+import { chooseGateway } from './payment-gateways/choose.ts';
+import { standInGateway } from './payment-gateways/stand-in.ts';
 import { cloudApiSender } from './whatsapp/cloud-api.ts';
 import { whatsAppCodeSender } from './whatsapp/login-code.ts';
 import { logSender } from './whatsapp/sender.ts';
@@ -16,17 +19,25 @@ if (config.NODE_ENV === 'production' && !(whatsApp && sendsCodes)) {
   throw new Error('WhatsApp must be set up for messages and login codes.');
 }
 
+const provider = chooseGateway(config);
+const standIn = config.NODE_ENV === 'development' && !provider ? standInGateway(`http://localhost:${config.PORT}`) : null;
+const gateway = provider ?? standIn?.gateway ?? null;
+
 const pool = createPool(config.DATABASE_URL);
 const app = await buildApp({
   config,
   pool,
+  gateway,
   sendCode:
     whatsApp && sendsCodes
       ? whatsAppCodeSender(whatsApp)
       : async (phone, code) => console.log(`[development] Login code for ${phone}: ${code}`),
 });
 
+if (standIn) await app.register(standIn.pages);
+
 const stopDelivery = startDelivery(pool, whatsApp ?? logSender, app.log);
+const stopPaymentJobs = gateway ? startPaymentJobs({ db: pool, gateway }, app.log) : async () => {};
 
 /** Requests under way get this long to finish. Phones keep idle connections open for much longer. */
 const GRACE_MS = 5_000;
@@ -34,7 +45,7 @@ const GRACE_MS = 5_000;
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
     setTimeout(() => app.server.closeAllConnections(), GRACE_MS).unref();
-    await Promise.all([app.close(), stopDelivery()]);
+    await Promise.all([app.close(), stopDelivery(), stopPaymentJobs()]);
     await pool.end();
   });
 }

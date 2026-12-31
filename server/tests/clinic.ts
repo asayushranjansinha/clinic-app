@@ -12,6 +12,7 @@ import type { Tokens } from '../src/modules/sessions/sessions.schemas.ts';
 import { loadConfig } from '../src/config.ts';
 import { createPool, type Pool } from '../src/db/pool.ts';
 import { migrate } from '../src/db/migrate.ts';
+import type { PaymentGateway } from '../src/payment-gateways/gateway.ts';
 import { installSetup, SETUPS } from '../src/setups/index.ts';
 
 export const PASSWORD = 'correct horse battery';
@@ -42,7 +43,7 @@ export interface TestClinic {
 }
 
 /** A complete server on its own throwaway PostgreSQL database. */
-export async function createClinic(settings: NodeJS.ProcessEnv = {}): Promise<TestClinic> {
+export async function createClinic(settings: NodeJS.ProcessEnv = {}, gateway: PaymentGateway | null = null): Promise<TestClinic> {
   const { DATABASE_OWNER_URL, DATABASE_URL, DB_APP_PASSWORD } = process.env;
   if (!DATABASE_OWNER_URL || !DATABASE_URL || !DB_APP_PASSWORD) throw new Error('Run "npm run setup -w server" first.');
   const name = `clinic_test_${randomBytes(6).toString('hex')}`;
@@ -70,6 +71,7 @@ export async function createClinic(settings: NodeJS.ProcessEnv = {}): Promise<Te
   const app = await buildApp({
     config: loadConfig({ NODE_ENV: 'test', DATABASE_URL, SERVER_SECRET: 'x'.repeat(32), FILES_DIR: filesDir, ...settings }),
     pool,
+    gateway,
     sendCode: async (phone, code) => void sent.push({ phone, code }),
   });
 

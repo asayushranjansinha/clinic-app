@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { PAYMENT_MODES, type PaymentMode } from '@clinic/shared';
+import { DESK_MODES, PAYMENT_MODES, type PaymentMode } from '@clinic/shared';
 import { z } from 'zod';
 
 const MAX_PAISE = 100_000_000;
@@ -30,7 +30,8 @@ export const takePaymentInput = z.object({
   id: z.uuid(),
   patientId: z.uuid(),
   amount,
-  mode,
+  /** Online money is only ever recorded by the server itself. */
+  mode: z.enum(DESK_MODES),
   /** The bill to pay first. The rest goes to the oldest bills, then becomes an advance. */
   billId: z.uuid().nullable(),
 });
@@ -86,6 +87,8 @@ export const accountReply = z.object({
   today: day,
   due: z.number(),
   advance: z.number(),
+  /** The part of the advance that can go back the way it was paid online. */
+  onlineAdvance: z.number(),
   bills: z.array(billSchema),
   receipts: z.array(receiptSchema),
   /** Treatments going on or past that no bill covers yet. */
@@ -109,7 +112,7 @@ export const cashReply = z.object({
   uncounted: z.array(day),
 });
 
-const byMode = z.object({ cash: z.number(), upi: z.number(), card: z.number() });
+const byMode = z.object({ cash: z.number(), upi: z.number(), card: z.number(), online: z.number() });
 const patientReceipt = receiptSchema.extend({ patientId: z.string(), patientName: z.string() });
 export const collectionsReply = z.object({
   today: day,

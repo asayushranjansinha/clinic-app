@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { CalendarDays, FileText, MessageSquareText, ReceiptText, UserRound } from 'lucide-react-native';
+import { CalendarDays, FileText, Globe, MessageSquareText, ReceiptText, UserRound } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import { useOperation } from '@/api/queries';
 import type { Receipt } from '@/api/types';
@@ -16,8 +16,9 @@ import { ReasonStep } from './reason-step';
 export function ReceiptDetails({ receipt }: { receipt: Receipt }) {
   const may = usePermissions();
   const cancel = useOperation('cancel_receipt');
-  const { id, kind, at, byName, bills, note, cancelReason } = receipt;
+  const { id, kind, mode, at, byName, bills, note, cancelReason } = receipt;
   const isPayment = kind === 'payment';
+  const isOnline = mode === 'online';
   return (
     <>
       <View style={styles.head}>
@@ -27,13 +28,20 @@ export function ReceiptDetails({ receipt }: { receipt: Receipt }) {
       </View>
       <List>
         <Row icon={CalendarDays} title={formatMoment(at)} />
-        <Row icon={UserRound} title={byName} detail={isPayment ? 'Received by' : 'Given back by'} />
+        {isPayment && isOnline ? (
+          <Row icon={Globe} title="Paid by the patient in the app" />
+        ) : (
+          <Row icon={UserRound} title={byName} detail={isPayment ? 'Received by' : 'Given back by'} />
+        )}
         {bills.length > 0 && <Row icon={ReceiptText} title={bills.join(', ')} detail="Paid for" />}
         {isPayment && bills.length === 0 && cancelReason === null && <Row icon={ReceiptText} title="Kept for the next bill" />}
         {note && <Row icon={MessageSquareText} title={note} detail="Reason" />}
         {cancelReason !== null && <Row icon={FileText} title={cancelReason} detail="Why it was cancelled" />}
       </List>
-      {may('payments.adjust') && cancelReason === null && (
+      {isOnline && !isPayment && cancelReason === null && (
+        <Text color={colors.muted}>It goes back to the card or account it came from. Banks usually take a few working days.</Text>
+      )}
+      {may('payments.adjust') && !isOnline && cancelReason === null && (
         <ReasonStep
           label="Cancel this entry"
           hint="Only for a mistake. It will count as if it never happened."

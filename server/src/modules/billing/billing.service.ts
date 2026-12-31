@@ -5,7 +5,7 @@ import { AppError } from '../../common/errors.ts';
 import { clinicNow } from '../../db/clinic-time.ts';
 import type { Pool, Queryable } from '../../db/pool.ts';
 import { findPatient } from '../patients/patients.repository.ts';
-import type { Account, CashDay, Collections, PatientReceipt } from './billing.schemas.ts';
+import type { Account, Bill, CashDay, Collections, PatientReceipt } from './billing.schemas.ts';
 import { listBills, listUnbilled } from './bills.repository.ts';
 import * as cash from './cash.repository.ts';
 import * as payments from './payments.repository.ts';
@@ -14,15 +14,21 @@ import { type Money, settle } from './settle.ts';
 /** Everything about one patient's money. */
 export async function getAccount(db: Pool, patientId: string): Promise<Account> {
   if (!(await findPatient(db, patientId))) throw new AppError('not_found', 'We could not find that patient.');
-  const [{ today }, bills, receipts, unbilled, money] = await Promise.all([
+  const [{ today }, bills, receipts, unbilled, money, online] = await Promise.all([
     clinicNow(db),
     listBills(db, patientId),
     payments.listReceipts(db, patientId),
     listUnbilled(db, patientId),
     payments.listMoney(db, patientId),
+    payments.listOnlineAdvance(db, patientId),
   ]);
-  const due = bills.filter((bill) => !bill.cancelled).reduce((sum, bill) => sum + bill.total - bill.paid, 0);
-  return { today, due, advance: advanceOf(money), bills, receipts, unbilled };
+  const onlineAdvance = online.reduce((sum, { left }) => sum + left, 0);
+  return { today, due: dueOf(bills), advance: advanceOf(money), onlineAdvance, bills, receipts, unbilled };
+}
+
+/** What is left to pay on all of these bills. */
+export function dueOf(bills: readonly Bill[]): number {
+  return bills.filter((bill) => !bill.cancelled).reduce((sum, bill) => sum + bill.total - bill.paid, 0);
 }
 
 export async function getCashDay(db: Pool, date: string | undefined): Promise<CashDay> {
@@ -49,7 +55,8 @@ export async function getCollections(db: Pool, date: string | undefined): Promis
   const valid = receipts.filter((receipt) => receipt.cancelReason === null);
   const paidIn = valid.filter(({ kind }) => kind === 'payment');
   const byStaff = new Map<string, number>();
-  for (const { byName, amount } of paidIn) byStaff.set(byName, (byStaff.get(byName) ?? 0) + amount);
+  const atDesk = paidIn.filter(({ mode }) => mode !== 'online');
+  for (const { byName, amount } of atDesk) byStaff.set(byName, (byStaff.get(byName) ?? 0) + amount);
   return {
     today,
     date: day,
@@ -66,7 +73,7 @@ export async function getCollections(db: Pool, date: string | undefined): Promis
 function sumByMode(receipts: PatientReceipt[]): Record<PaymentMode, number> {
   const of = (mode: PaymentMode) =>
     receipts.filter((receipt) => receipt.mode === mode).reduce((sum, { amount }) => sum + amount, 0);
-  return { cash: of('cash'), upi: of('upi'), card: of('card') };
+  return { cash: of('cash'), upi: of('upi'), card: of('card'), online: of('online') };
 }
 
 /** Money received that pays no bill and was not given back. */

@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { cashToCount, formatMoney } from '@clinic/shared';
+import { cashToCount, formatMoney, uuidv7 } from '@clinic/shared';
+import type { z } from 'zod';
 import { AppError } from '../../common/errors.ts';
 import { clinicNow } from '../../db/clinic-time.ts';
 import { CLINIC_ID } from '../clinic/clinic.repository.ts';
-import { operation } from '../operations/operation.ts';
+import { operation, type OperationContext } from '../operations/operation.ts';
+import { queueRefund } from '../online-payments/online-payments.repository.ts';
 import { findPatient } from '../patients/patients.repository.ts';
 import { cancelReceiptInput, closeCashInput, giveBackInput, takePaymentInput } from './billing.schemas.ts';
 import { advanceOf, settlePatient } from './billing.service.ts';
@@ -28,7 +30,10 @@ export const takePayment = operation({
 export const giveBack = operation({
   permission: 'payments.adjust',
   input: giveBackInput,
-  async run({ tx, session, audit }, { id, patientId, amount, mode, reason }) {
+  async run(context, input) {
+    if (input.mode === 'online') return giveBackOnline(context, input);
+    const { tx, session, audit } = context;
+    const { id, patientId, amount, mode, reason } = input;
     const money = await payments.listMoney(tx, patientId);
     const advance = advanceOf(money);
     if (amount > advance) {
@@ -46,6 +51,30 @@ export const giveBack = operation({
   },
 });
 
+/** Sends money back to the card or account it came from. Each payment it came from gets a receipt of its own. */
+async function giveBackOnline(
+  { tx, session, audit }: OperationContext,
+  { id, patientId, amount, mode, reason }: z.output<typeof giveBackInput>,
+): Promise<{ id: string }> {
+  const advances = await payments.listOnlineAdvance(tx, patientId);
+  const most = advances.reduce((sum, { left }) => sum + left, 0);
+  if (amount > most) {
+    throw new AppError('conflict', `Only ${formatMoney(most)} can go back online. Give the rest back another way.`);
+  }
+  let left = amount;
+  for (const [index, advance] of advances.entries()) {
+    const part = Math.min(left, advance.left);
+    if (part === 0) break;
+    const receiptId = index === 0 ? id : uuidv7();
+    const refund = { receiptId, patientId, mode, amount: part, receivedBy: session.user.id, note: reason, refundOf: advance.id };
+    await payments.insertRefund(tx, refund);
+    await queueRefund(tx, { id: receiptId, onlinePaymentId: advance.receiptId, amount: part });
+    left -= part;
+  }
+  await audit({ action: 'payment.given_back', entity: 'patient', entityId: patientId, after: { receiptId: id, amount, mode, reason } });
+  return { id };
+}
+
 /** For an entry made by mistake. It counts as never having happened, but stays visible. */
 export const cancelReceipt = operation({
   permission: 'payments.adjust',
@@ -54,6 +83,9 @@ export const cancelReceipt = operation({
     const before = await payments.lockReceipt(tx, id);
     if (!before) throw new AppError('not_found', 'We could not find that payment.');
     if (before.cancelled) throw new AppError('conflict', 'This entry was already cancelled.');
+    if (before.mode === 'online') {
+      throw new AppError('conflict', 'This money really moved online, so the entry has to stay. You can give a payment back instead.');
+    }
     if (before.refunded > 0) {
       throw new AppError('conflict', 'Part of this payment was given back. Cancel that entry first.');
     }
