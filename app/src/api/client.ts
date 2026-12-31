@@ -19,7 +19,7 @@ const TIMEOUT_MS = { GET: 8_000, POST: 15_000, file: 120_000 };
 /** What a proxy or a restarting server says when nothing behind it can answer. */
 const UNREACHABLE = new Set([502, 503, 504]);
 
-export const OFFLINE_MESSAGE = 'Cannot reach the clinic. Check your internet and try again.';
+export const OFFLINE_MESSAGE = 'Cannot reach the clinic. Check your internet, or try again in a minute.';
 
 export class ApiError extends Error {
   readonly code: string;
@@ -62,12 +62,12 @@ async function exchange(timeoutMs: number, send: (signal: AbortSignal) => Promis
     reply = await send(abort.signal);
     if (UNREACHABLE.has(reply.status)) throw new Error('Unreachable');
   } catch {
-    connection.set(false);
+    connection.failed();
     throw new ApiError('offline', OFFLINE_MESSAGE);
   } finally {
     clearTimeout(timer);
   }
-  connection.set(true);
+  connection.answered();
   if (reply.status < 200 || reply.status > 299) {
     const { code = 'internal', message = 'Something went wrong.', retryAfterSeconds = null } = reply.body?.error ?? {};
     throw new ApiError(code, message, retryAfterSeconds);
@@ -124,4 +124,26 @@ export function checkConnection(): Promise<void> {
       checking = null;
     });
   return checking;
+}
+
+/** How long a server that was resting may take to wake, with some room to spare. */
+const WAKE_MS = 90_000;
+const PAUSE_MS = 2_000;
+
+/** Waits until the clinic answers. Returns at once when it just did. */
+async function reachClinic(): Promise<void> {
+  const deadline = Date.now() + WAKE_MS;
+  while (connection.reach() !== 'online') {
+    await checkConnection();
+    const reach = connection.reach();
+    if (reach === 'online') return;
+    if (reach === 'noInternet' || Date.now() > deadline) throw new ApiError('offline', OFFLINE_MESSAGE);
+    await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+  }
+}
+
+/** For the first pages, where nothing works without the clinic. The request itself is sent only once. */
+export async function requestWhenReached<T>(path: string, options?: RequestOptions): Promise<T> {
+  await reachClinic();
+  return request<T>(path, options);
 }

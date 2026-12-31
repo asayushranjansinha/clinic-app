@@ -22,7 +22,7 @@ import {
   searchPatients,
 } from '@/offline/reads';
 import { sessionStore } from '@/session/session-store';
-import { request } from './client';
+import { requestWhenReached } from './client';
 import { useSendOnce } from './use-send-once';
 import type {
   AccessPage,
@@ -66,7 +66,7 @@ export const useServices = () =>
 export const useLegalDocuments = () =>
   useQuery({
     queryKey: ['legal'],
-    queryFn: async () => (await request<{ documents: LegalDocument[] }>('/v1/legal')).documents,
+    queryFn: async () => (await requestWhenReached<{ documents: LegalDocument[] }>('/v1/legal')).documents,
   });
 
 export const useStaff = () =>

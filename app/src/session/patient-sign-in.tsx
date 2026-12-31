@@ -5,7 +5,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { request } from '@/api/client';
+import { requestWhenReached } from '@/api/client';
 import { useClinic } from '@/api/queries';
 import type { CodeSent, SignedIn } from '@/api/types';
 import { LegalLinks } from '@/legal/legal-links';
@@ -20,9 +20,13 @@ import { Text } from '@/ui/text';
 import { space } from '@/ui/theme';
 
 const askForCode = (phone: string) =>
-  request<CodeSent>('/v1/patient-auth/code', { method: 'POST', body: { phone } });
+  requestWhenReached<CodeSent>('/v1/patient-auth/code', { method: 'POST', body: { phone } });
+
+const INVITED = 'You will need the invite code you were given.';
+const UNINVITED = 'We will send a 6-digit code to sign you in.';
 
 export function PatientSignIn() {
+  // Unknown until the clinic has answered, and nothing is promised before that.
   const isInvited = useClinic().data?.demo;
   const [typed, setTyped] = useState('');
   const phone = normalisePhone(typed);
@@ -30,7 +34,7 @@ export function PatientSignIn() {
 
   const verify = async (digits: string) => {
     const body = { phone, code: digits, deviceName };
-    await sessionStore.signIn(await request<SignedIn>('/v1/patient-auth/verify', { method: 'POST', body }));
+    await sessionStore.signIn(await requestWhenReached<SignedIn>('/v1/patient-auth/verify', { method: 'POST', body }));
   };
 
   return (
@@ -59,7 +63,7 @@ export function PatientSignIn() {
           <Field
             label="Mobile number"
             prefix="+91"
-            hint={isInvited ? 'You will need the invite code you were given.' : 'We will send a 6-digit code to sign you in.'}
+            hint={isInvited === undefined ? undefined : isInvited ? INVITED : UNINVITED}
             keyboardType="phone-pad"
             autoComplete="tel"
             textContentType="telephoneNumber"
@@ -68,7 +72,7 @@ export function PatientSignIn() {
           />
           <ErrorNote error={code.error} />
           <Button
-            label={isInvited ? 'Continue' : 'Send code'}
+            label={isInvited === false ? 'Send code' : 'Continue'}
             busy={code.isPending}
             disabled={!phone}
             onPress={() => phone && code.mutate(phone)}

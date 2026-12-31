@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
+import { AppState, Platform } from 'react-native';
 import { sessionStore } from '@/session/session-store';
 import { colors } from '@/ui/theme';
 
@@ -13,8 +14,30 @@ const LAST_CHECKS = 3;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** Shows the payment page, and ends when it is closed. */
+async function showPage(url: string): Promise<void> {
+  if (Platform.OS !== 'android') {
+    await WebBrowser.openBrowserAsync(url, { controlsColor: colors.primary, dismissButtonStyle: 'close' });
+    return;
+  }
+  // Android only says that the page opened. It covers the app, so it is closed when the app is back in front.
+  let isCovered = false;
+  let comeBack = () => {};
+  const isBack = new Promise<void>((resolve) => (comeBack = resolve));
+  const listening = AppState.addEventListener('change', (state) => {
+    if (state !== 'active') isCovered = true;
+    else if (isCovered) comeBack();
+  });
+  try {
+    await WebBrowser.openBrowserAsync(url, { toolbarColor: colors.canvas, showTitle: true });
+    await isBack;
+  } finally {
+    listening.remove();
+  }
+}
+
 /**
- * Opens the payment page over the app and closes it once the payment has arrived or failed.
+ * Opens the payment page over the app. On iPhones it closes by itself once the payment has arrived or failed.
  * Only the clinic's server decides whether something was paid, never the page itself.
  */
 export function useOnlinePayment(personId: string) {
@@ -31,7 +54,7 @@ export function useOnlinePayment(personId: string) {
         sessionStore.call<{ status: Status }>(`/v1/me/payments/${id}`).then(({ status }) => status, (): Status => 'open');
 
       let isShown = true;
-      const page = WebBrowser.openBrowserAsync(url, { controlsColor: colors.primary, dismissButtonStyle: 'close' }).finally(() => {
+      const page = showPage(url).finally(() => {
         isShown = false;
       });
       while (isShown) {

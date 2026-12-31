@@ -1,16 +1,18 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import { usePathname, useRouter } from 'expo-router';
-import { CircleAlert, CloudOff, CloudUpload, type LucideIcon } from 'lucide-react-native';
+import { CircleAlert, CloudOff, CloudUpload } from 'lucide-react-native';
+import type { ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/ui/text';
 import { colors, radius, space } from '@/ui/theme';
-import { useIsOnline, useUnsent } from './use-offline';
+import { useIsOnline, useReach, useUnsent } from './use-offline';
 
 /** Says when information may be old, and what has not reached the clinic yet. Renders nothing otherwise. */
 export function ConnectionNote() {
   const router = useRouter();
   const isOnline = useIsOnline();
+  const reach = useReach();
   const unsent = useUnsent();
   const refused = unsent.filter(({ problem }) => problem !== null).length;
   const waiting = unsent.length - refused;
@@ -19,30 +21,32 @@ export function ConnectionNote() {
 
   if (refused > 0) {
     const words = refused === 1 ? '1 change needs your attention' : `${refused} changes need your attention`;
-    return <Note icon={CircleAlert} words={words} isProblem onPress={() => router.push('/unsent')} />;
+    return <Note icon={<CircleAlert size={18} color={colors.danger} />} words={words} isProblem onPress={() => router.push('/unsent')} />;
   }
   if (!isOnline) {
-    const words = waiting === 0 ? 'No internet. Showing saved information.' : `No internet. ${count(waiting)} saved on this phone.`;
-    return <Note icon={CloudOff} words={words} {...(waiting > 0 && { onPress: () => router.push('/unsent') })} />;
+    const cause = reach === 'noInternet' ? 'No internet.' : 'Connecting to the clinic.';
+    const words = `${cause} ${waiting === 0 ? 'Showing saved information.' : `${count(waiting)} saved on this phone.`}`;
+    return <Note icon={<CloudOff size={18} color={colors.ink} />} words={words} {...(waiting > 0 && { onPress: () => router.push('/unsent') })} />;
   }
-  if (waiting > 0) return <Note icon={CloudUpload} words={`Sending ${count(waiting)}`} />;
+  if (waiting > 0) return <Note icon={<CloudUpload size={18} color={colors.ink} />} words={`Sending ${count(waiting)}`} />;
   return null;
 }
 
 const count = (changes: number) => (changes === 1 ? '1 change' : `${changes} changes`);
 
 interface NoteProps {
-  icon: LucideIcon;
+  icon: ReactElement;
   words: string;
   isProblem?: boolean;
   onPress?: () => void;
 }
 
-function Note({ icon: Icon, words, isProblem = false, onPress }: NoteProps) {
+/** A line about the connection, in the same place and shape everywhere. */
+export function Note({ icon, words, isProblem = false, onPress }: NoteProps) {
   const ink = isProblem ? colors.danger : colors.ink;
   const content = (
     <>
-      <Icon size={18} color={ink} />
+      {icon}
       <Text variant="caption" color={ink} style={styles.words}>{words}</Text>
       {onPress && <Text variant="caption" color={ink} style={styles.see}>See</Text>}
     </>

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 import { useSyncExternalStore } from 'react';
-import { askPermission, type PushPermission, readPermission, registerPhone } from './push';
+import { askPermission, canNotify, type PushPermission, readPermission, registerPhone } from './push';
 
-/** What this phone allows, shared by every page that shows it. Null until it is known. */
+/** What this phone allows, shared by every page that shows it. Null until it is known, and where there are none. */
 class PermissionStore {
   #permission: PushPermission | null = null;
   /** What the clinic was last told, so that it hears only of changes. */
@@ -19,6 +19,7 @@ class PermissionStore {
 
   /** Looks again, as it can be changed in the phone's settings at any time. */
   async check(): Promise<void> {
+    if (!canNotify) return;
     await this.#set(await readPermission());
   }
 

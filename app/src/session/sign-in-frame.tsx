@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useClinicName, useLogo } from '@/api/queries';
+import { ReachingNote } from '@/offline/reaching-note';
 import { Text } from '@/ui/text';
 import { colors, radius, space } from '@/ui/theme';
 
@@ -37,7 +38,10 @@ export function SignInFrame({ heading, softHeading, children, footer }: SignInFr
           {heading}
           <Text variant="display" color={colors.soft}>{`\n${softHeading}`}</Text>
         </Text>
-        <View style={styles.form}>{children}</View>
+        <View style={styles.form}>
+          <ReachingNote />
+          {children}
+        </View>
         <View style={styles.footer}>{footer}</View>
       </ScrollView>
     </KeyboardAvoidingView>

@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { formatTime } from '@clinic/shared';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { formatFullDate } from './format';
 import { Text } from './text';
 import { colors, radius, space } from './theme';
 
@@ -15,6 +17,20 @@ interface MomentFieldProps {
 
 /** Chooses a day with the phone's own calendar. */
 export function DayField({ label, value, onChange, earliest, latest }: MomentFieldProps & { earliest?: string; latest?: string }) {
+  const limits = {
+    ...(earliest && { minimumDate: dayToDate(earliest) }),
+    ...(latest && { maximumDate: dayToDate(latest) }),
+  };
+  if (Platform.OS === 'android') {
+    const open = () =>
+      DateTimePickerAndroid.open({
+        mode: 'date',
+        value: dayToDate(value),
+        ...limits,
+        onValueChange: (_, date) => onChange(dateToDay(date)),
+      });
+    return <Opener label={label} shown={formatFullDate(value)} onPress={open} />;
+  }
   return (
     <Box label={label}>
       <DateTimePicker
@@ -25,8 +41,7 @@ export function DayField({ label, value, onChange, earliest, latest }: MomentFie
         themeVariant="light"
         locale="en-IN"
         value={dayToDate(value)}
-        {...(earliest && { minimumDate: dayToDate(earliest) })}
-        {...(latest && { maximumDate: dayToDate(latest) })}
+        {...limits}
         onValueChange={(_, date) => onChange(dateToDay(date))}
       />
     </Box>
@@ -35,6 +50,18 @@ export function DayField({ label, value, onChange, earliest, latest }: MomentFie
 
 /** Chooses a time with the phone's own wheel, in steps of five minutes. */
 export function TimeField({ label, value, onChange }: MomentFieldProps) {
+  if (Platform.OS === 'android') {
+    const open = () =>
+      DateTimePickerAndroid.open({
+        mode: 'time',
+        display: 'spinner',
+        minuteInterval: 5,
+        is24Hour: false,
+        value: timeToDate(value),
+        onValueChange: (_, date) => onChange(dateToTime(date)),
+      });
+    return <Opener label={label} shown={formatTime(value)} onPress={open} />;
+  }
   return (
     <Box label={label}>
       <DateTimePicker
@@ -48,6 +75,24 @@ export function TimeField({ label, value, onChange }: MomentFieldProps) {
         onValueChange={(_, date) => onChange(dateToTime(date))}
       />
     </Box>
+  );
+}
+
+/** Android has no small picker to put on a page, only a window that opens over it. */
+function Opener({ label, shown, onPress }: { label: string; shown: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${shown}`}
+      onPress={onPress}
+      style={({ pressed }) => pressed && styles.pressed}
+    >
+      <Box label={label}>
+        <View style={styles.shown}>
+          <Text variant="label">{shown}</Text>
+        </View>
+      </Box>
+    </Pressable>
   );
 }
 
@@ -80,4 +125,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.raised,
   },
   label: { flex: 1 },
+  shown: { paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.sm, backgroundColor: colors.canvas },
+  pressed: { opacity: 0.6 },
 });

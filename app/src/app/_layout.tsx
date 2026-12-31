@@ -13,6 +13,7 @@ import { useEffect } from 'react';
 import { queryClient } from '@/api/query-client';
 import { forgetTemporaryFiles } from '@/files/temporary';
 import { PushNews } from '@/notifications/push-news';
+import { ConnectionWatch } from '@/offline/connection-watch';
 import { Sync } from '@/offline/sync';
 import { AppLock } from '@/session/app-lock';
 import { sessionStore } from '@/session/session-store';
@@ -49,6 +50,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar style="dark" />
+      <ConnectionWatch />
       {state.status === 'signedIn' && <Sync key={state.session.user.id} />}
       <AppLock enabled={isStaff}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>

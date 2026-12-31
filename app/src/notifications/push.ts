@@ -15,6 +15,12 @@ export type PushPermission = 'on' | 'ask' | 'off';
 /** The clinic's server shows notifications on the simulator by itself, which needs no real address. */
 const SIMULATOR_TOKEN = 'ExponentPushToken[simulator]';
 
+const usesSimulator = __DEV__ && !Device.isDevice;
+const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId;
+
+/** A build that is not connected to Expo works without notifications, and must not offer them. */
+export const canNotify = usesSimulator || projectId !== undefined;
+
 export async function readPermission(): Promise<PushPermission> {
   return describe(await Notifications.getPermissionsAsync());
 }
@@ -35,9 +41,7 @@ export async function registerPhone(permission: PushPermission): Promise<void> {
 }
 
 async function findToken(): Promise<string | null> {
-  if (__DEV__ && !Device.isDevice) return SIMULATOR_TOKEN;
-  const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId;
-  // Builds that are not connected to Expo yet work without notifications.
+  if (usesSimulator) return SIMULATOR_TOKEN;
   if (!projectId) return null;
   return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
 }

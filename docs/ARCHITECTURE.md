@@ -455,6 +455,19 @@ Each code costs money, so the server counts them before sending. All numbers are
 - Patients stay signed in for 180 days from last use, so most need a code only once per phone.
 - Codes older than 7 days are deleted daily.
 
+### Reaching the clinic
+
+- A free server rests when nobody uses it and takes up to a minute to wake. The app says "Connecting to the clinic" and asks again every few seconds, for up to 90 seconds, instead of failing.
+- On the first pages, a sign-in waits until the clinic has answered once and is then sent a single time, so a login code is never asked for twice.
+- Signed-in staff see their saved information meanwhile, and their changes wait on the phone as they do without internet.
+- The app tells "no internet" apart from a clinic that does not answer.
+
+### Building the Android app
+
+- `app/scripts/build-android.sh` builds one clinic's app as a file that can be sent to people. The clinic's name, server address and app ID come from the environment, so the code stays the same for everyone.
+- Each app is signed with its own key, kept outside the repository. Phones accept an update only with the same key, so a lost key means that everyone has to install the app again.
+- What differs on Android: dates and times open in a window, a PDF opens in the phone's own PDF app, and the payment page is closed by the person. Notifications are not offered until the build is connected to Expo.
+
 ### Trial clinic, with an invite code
 
 - `NODE_ENV=demo` with `INVITE_CODE` (6 digits) lets invited people use the app before login codes can be sent. The same code works for every number. Staff still need their password.
@@ -640,7 +653,7 @@ Each patient is listed once, with every reason that applies. The most important 
 
 Ownership: all code is copyright (c) 2026 Ayush Ranjan Sinha. The full notice is in `LICENSE` at the project root, every source file starts with a one-line notice, and the app shows it on its About screen. Clinics license the app and own their data, not the code.
 
-Every step is reviewed before the next one starts. "Done when" is checked on a real PostgreSQL database and, for screens, on iPhone. Android is built and fully tested once, in step 10 before release, to avoid testing everything twice.
+Every step is reviewed before the next one starts. "Done when" is checked on a real PostgreSQL database and, for screens, on iPhone. Android was first built and tested for the trial, on an emulator. It is tested once more on real phones in step 10, before release.
 
 | Step | What gets built | Features | Done when |
 |---|---|---|---|

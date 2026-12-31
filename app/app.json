@@ -15,6 +15,7 @@
         "foregroundImage": "./assets/icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "package": "com.clinicapp.sample"
     },
     "plugins": [

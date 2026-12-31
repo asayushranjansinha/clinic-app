@@ -5,7 +5,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import { request } from '@/api/client';
+import { requestWhenReached } from '@/api/client';
 import type { StaffLoginReply } from '@/api/types';
 import { LegalLinks } from '@/legal/legal-links';
 import { CodeStep } from '@/session/code-step';
@@ -27,7 +27,7 @@ export default function StaffSignIn() {
 
   const login = async (code?: string) => {
     const body = { phone, password, deviceName, ...(code && { code }) };
-    const reply = await request<StaffLoginReply>('/v1/auth/login', { method: 'POST', body });
+    const reply = await requestWhenReached<StaffLoginReply>('/v1/auth/login', { method: 'POST', body });
     if (reply.step === 'done') await sessionStore.signIn(reply);
     return reply;
   };

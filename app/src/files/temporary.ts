@@ -10,6 +10,9 @@ export function temporaryFile(name: string): File {
   return new File(folder, name);
 }
 
+/** How another app on an Android phone is shown a file that only this app can open by itself. */
+export const contentAddress = (uri: string): string => new File(uri).contentUri;
+
 export function forgetTemporaryFiles(): void {
   if (folder.exists) folder.delete();
 }
