@@ -11,6 +11,8 @@ export const clinicSchema = z.object({
   specialties: z.array(z.string()),
   /** Changes whenever the logo does, so phones know when to fetch it again. */
   logoId: z.string().nullable(),
+  /** Everyone in it is made up. The app then asks for the demo code. */
+  demo: z.boolean(),
 });
 
 /** What the owner can change, with the version to send back. */

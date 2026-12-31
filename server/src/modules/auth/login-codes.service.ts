@@ -22,7 +22,14 @@ type Limits = typeof DEFAULT_LIMITS;
 
 const VALID_MINUTES = 5;
 
-export class LoginCodesService {
+export interface LoginCodes {
+  request(phone: string, purpose: CodePurpose, ip: string): Promise<{ resendAfterSeconds: number }>;
+  consume(phone: string, purpose: CodePurpose, code: string): Promise<void>;
+  usage(): Promise<{ sent: number; limit: number }>;
+  deleteOld(): Promise<void>;
+}
+
+export class LoginCodesService implements LoginCodes {
   readonly #pool: Pool;
   readonly #secret: string;
   readonly #send: CodeSender;

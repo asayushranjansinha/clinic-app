@@ -1,14 +1,15 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-// Fills a development database with a made-up clinic. Never run against a real one.
+// Fills a development or demo database with a made-up clinic. Never run against a real one.
 import { uuidv7 } from '@clinic/shared';
 import { hashPassword } from '../src/common/passwords.ts';
+import { checkDemoMark } from '../src/db/demo-mark.ts';
 import { createPool, transaction } from '../src/db/pool.ts';
 import { installSetup, SETUPS } from '../src/setups/index.ts';
 
 const { DATABASE_URL, SEED_PASSWORD, NODE_ENV } = process.env;
 if (NODE_ENV === 'production' || !DATABASE_URL || !SEED_PASSWORD) {
-  throw new Error('Seeding needs a development server/.env.');
+  throw new Error('Seeding needs the settings of a development or demo server.');
 }
 
 const staff = [
@@ -26,13 +27,16 @@ const hours = [
   { phone: '+919800000003', weekdays: [2, 4, 6], from: '08:00', to: '12:00', mode: 'time', minutes: 45, tokens: null },
 ];
 
+const demo = NODE_ENV === 'demo';
 const pool = createPool(DATABASE_URL);
+await checkNotAnotherClinic();
 const passwordHash = await hashPassword(SEED_PASSWORD);
 await transaction(pool, async (tx) => {
   await tx.query(
-    `INSERT INTO clinic_settings (name, address, phone, specialties, place_name, place_count)
-     VALUES ('Sample Clinic', '12 Lake Road, Kolkata', '+919800000000', '{general,dental,physiotherapy}', 'room', 3)
+    `INSERT INTO clinic_settings (name, address, phone, specialties, place_name, place_count, is_demo)
+     VALUES ('Sample Clinic', '12 Lake Road, Kolkata', '+919800000000', '{general,dental,physiotherapy}', 'room', 3, $1)
      ON CONFLICT (id) DO NOTHING`,
+    [demo],
   );
   for (const setup of Object.values(SETUPS)) await installSetup(tx, setup);
   for (const person of staff) {
@@ -65,4 +69,10 @@ await transaction(pool, async (tx) => {
   }
 });
 await pool.end();
-console.log(`Seeded ${staff.length} staff. Their password is SEED_PASSWORD in server/.env.`);
+console.log(`Seeded ${staff.length} staff. Their password is SEED_PASSWORD.`);
+
+/** An empty database may become either kind. After that, it only accepts its own. */
+async function checkNotAnotherClinic(): Promise<void> {
+  const { rowCount } = await pool.query('SELECT 1 FROM clinic_settings');
+  if (rowCount) await checkDemoMark(pool, demo);
+}

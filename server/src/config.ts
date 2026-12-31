@@ -3,7 +3,9 @@
 import { z } from 'zod';
 
 const schema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  NODE_ENV: z.enum(['development', 'test', 'demo', 'production']).default('development'),
+  /** Signs anyone in on a demo server, where every person is made up. Refused everywhere else. */
+  DEMO_LOGIN_CODE: z.string().regex(/^\d{6}$/, 'Use 6 digits.').optional(),
   HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().default(4100),
   DATABASE_URL: z.url(),
@@ -41,7 +43,17 @@ const schema = z.object({
   })
   .refine((config) => !config.PHONEPE_LIVE || config.PUBLIC_URL, {
     error: 'Real PhonePe payments need PUBLIC_URL.',
+  })
+  .refine((config) => (config.NODE_ENV === 'demo') === (config.DEMO_LOGIN_CODE !== undefined), {
+    error: 'DEMO_LOGIN_CODE and NODE_ENV=demo only work together. A real clinic must have neither.',
+  })
+  .refine((config) => config.NODE_ENV !== 'demo' || !reachesRealPeople(config), {
+    error: 'A demo cannot send WhatsApp messages or take real payments.',
   });
+
+function reachesRealPeople(config: { WHATSAPP_TOKEN?: string; PHONEPE_LIVE: boolean; RAZORPAY_KEY_ID?: string }): boolean {
+  return Boolean(config.WHATSAPP_TOKEN || config.PHONEPE_LIVE || config.RAZORPAY_KEY_ID?.startsWith('rzp_live_'));
+}
 
 export type Config = z.infer<typeof schema>;
 

@@ -4,6 +4,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 import { FileStorage } from './common/file-storage.ts';
 import type { Config } from './config.ts';
+import { checkDemoMark } from './db/demo-mark.ts';
 import type { Pool } from './db/pool.ts';
 import { accessRoutes } from './modules/access/access.routes.ts';
 import { appointmentsRoutes } from './modules/appointments/appointments.routes.ts';
@@ -53,6 +54,7 @@ export interface AppDeps {
 
 /** Builds the server without opening a port, so tests can call it directly. */
 export async function buildApp({ config, pool, sendCode, gateway = null }: AppDeps): Promise<FastifyInstance> {
+  await checkDemoMark(pool, config.NODE_ENV === 'demo');
   const app = Fastify({
     trustProxy: config.TRUST_PROXY,
     bodyLimit: 256 * 1024,

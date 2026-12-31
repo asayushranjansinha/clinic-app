@@ -6,6 +6,7 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { request } from '@/api/client';
+import { useClinic } from '@/api/queries';
 import type { CodeSent, SignedIn } from '@/api/types';
 import { LegalLinks } from '@/legal/legal-links';
 import { CodeStep } from '@/session/code-step';
@@ -22,6 +23,7 @@ const askForCode = (phone: string) =>
   request<CodeSent>('/v1/patient-auth/code', { method: 'POST', body: { phone } });
 
 export function PatientSignIn() {
+  const isDemo = useClinic().data?.demo;
   const [typed, setTyped] = useState('');
   const phone = normalisePhone(typed);
   const code = useMutation({ mutationFn: askForCode });
@@ -33,8 +35,8 @@ export function PatientSignIn() {
 
   return (
     <SignInFrame
-      heading={code.data ? 'Check your' : 'Your clinic,'}
-      softHeading={code.data ? 'messages' : 'in your pocket'}
+      heading={code.data ? (isDemo ? 'Enter the' : 'Check your') : 'Your clinic,'}
+      softHeading={code.data ? (isDemo ? 'demo code' : 'messages') : 'in your pocket'}
       footer={
         <>
           <Link href="/staff-sign-in" style={styles.link}>
@@ -57,7 +59,7 @@ export function PatientSignIn() {
           <Field
             label="Mobile number"
             prefix="+91"
-            hint="We will send a 6-digit code to sign you in."
+            hint={isDemo ? 'You will need the demo code you were given.' : 'We will send a 6-digit code to sign you in.'}
             keyboardType="phone-pad"
             autoComplete="tel"
             textContentType="telephoneNumber"
@@ -66,7 +68,7 @@ export function PatientSignIn() {
           />
           <ErrorNote error={code.error} />
           <Button
-            label="Send code"
+            label={isDemo ? 'Continue' : 'Send code'}
             busy={code.isPending}
             disabled={!phone}
             onPress={() => phone && code.mutate(phone)}

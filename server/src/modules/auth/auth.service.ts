@@ -9,7 +9,7 @@ import type { SessionsService } from '../sessions/sessions.service.ts';
 import * as logins from './auth.repository.ts';
 import type { LoginInput, LoginReply, VerifyInput } from './auth.schemas.ts';
 import { FailedAttempts } from './failed-attempts.ts';
-import type { LoginCodesService } from './login-codes.service.ts';
+import type { LoginCodes } from './login-codes.service.ts';
 
 const MAX_WRONG_PASSWORDS = 10;
 const BLOCK_MINUTES = 15;
@@ -17,10 +17,10 @@ const BLOCK_MINUTES = 15;
 export class AuthService {
   readonly #pool: Pool;
   readonly #sessions: SessionsService;
-  readonly #codes: LoginCodesService;
+  readonly #codes: LoginCodes;
   readonly #failures = new FailedAttempts(MAX_WRONG_PASSWORDS, BLOCK_MINUTES);
 
-  constructor(pool: Pool, sessions: SessionsService, codes: LoginCodesService) {
+  constructor(pool: Pool, sessions: SessionsService, codes: LoginCodes) {
     this.#pool = pool;
     this.#sessions = sessions;
     this.#codes = codes;

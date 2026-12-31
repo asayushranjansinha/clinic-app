@@ -50,6 +50,8 @@ export interface Clinic {
   specialties: string[];
   /** Changes whenever the logo does. Null without one. */
   logoId: string | null;
+  /** Everyone in it is made up, and one fixed code signs anyone in. */
+  demo: boolean;
 }
 
 /** What the owner can change about the clinic. */

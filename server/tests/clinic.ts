@@ -63,7 +63,8 @@ export async function createClinic(settings: NodeJS.ProcessEnv = {}, gateway: Pa
 
   const pool = createPool(forDatabase(DATABASE_URL));
   await pool.query(
-    "INSERT INTO clinic_settings (name, phone, specialties) VALUES ('Test Clinic', '+919800000000', '{general,dental,physiotherapy}')",
+    "INSERT INTO clinic_settings (name, phone, specialties, is_demo) VALUES ('Test Clinic', '+919800000000', '{general,dental,physiotherapy}', $1)",
+    [settings.NODE_ENV === 'demo'],
   );
   for (const setup of Object.values(SETUPS)) await installSetup(pool, setup);
   const sent: TestClinic['sent'] = [];

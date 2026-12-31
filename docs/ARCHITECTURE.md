@@ -230,7 +230,7 @@ erDiagram
 
 | Table | Why it exists | Main columns |
 |---|---|---|
-| `clinic_settings` | The clinic's name, logo and hours; one row | name, address, phone, logo_file_id, timezone, opening_hours, invoice_prefix, specialties, place_name (room, chair or bed), place_count |
+| `clinic_settings` | The clinic's name, logo and hours; one row | name, address, phone, logo_file_id, timezone, opening_hours, invoice_prefix, specialties, place_name (room, chair or bed), place_count, is_demo |
 | `users` | Everyone who can sign in: owner, doctors, reception and patients | name, phone, password_hash (staff only), is_owner, is_doctor, is_reception, specialty and registration_no (doctors only), active, last_login_at |
 | `devices` | Signed-in phones, so a lost one can be signed out | user_id, audience (staff or patient side), name, push_token, refresh_token_hash, previous_token_hash, rotated_at, expires_at, last_seen_at, revoked_at |
 | `login_codes` | One-time codes for patient sign in and the owner's second step | phone, purpose, code_hash, ip, created_at, expires_at, attempts, used_at |
@@ -454,6 +454,16 @@ Each code costs money, so the server counts them before sending. All numbers are
 - At a limit, the app says when to try again and shows the clinic's phone number. Nothing is sent.
 - Patients stay signed in for 180 days from last use, so most need a code only once per phone.
 - Codes older than 7 days are deleted daily.
+
+### Demo server
+
+- `NODE_ENV=demo` with `DEMO_LOGIN_CODE` (6 digits) lets visitors try the app with one fixed code for every number. Nothing is sent, and the limits on codes do not apply. Staff still need their password.
+- Two locks keep that code away from real clinics:
+  1. The server refuses to start with a demo code in any other mode, and in demo mode without one.
+  2. The database must have been created as a demo (`clinic_settings.is_demo`). The mark is set once and can never change, and a server refuses a database of the other kind.
+- A demo refuses to start with a WhatsApp key or real payment keys. After 10 wrong codes, a number waits 15 minutes.
+- The sign-in pages ask for the demo code instead of promising a message.
+- `npm run migrate` and then `npm run seed`, with the demo server's settings and an empty database, create the made-up clinic.
 
 ### Booking rules
 
