@@ -6,6 +6,7 @@ import { clinicNow } from '../../db/clinic-time.ts';
 import type { Queryable } from '../../db/pool.ts';
 import { violates } from '../../db/violations.ts';
 import { countOutsideHours, followSession } from '../appointments/appointments.repository.ts';
+import { queueDelayNews } from '../messages/messages.service.ts';
 import { operation } from '../operations/operation.ts';
 import * as schedule from './schedule.repository.ts';
 import {
@@ -90,6 +91,11 @@ export const setDelay = operation({
     if (minutes > 0 && !current) throw new AppError('conflict', `${doctor.name} has no working hours today.`);
     const delay = minutes > 0 && current ? { minutes, until: current.closesAt } : null;
     await schedule.saveDelay(tx, { doctorId, day: today, delay, setBy: session.user.id });
+    const until = delay?.until ?? doctor.delay?.until;
+    const isNews = delay?.minutes !== doctor.delay?.minutes || delay?.until !== doctor.delay?.until;
+    if (until && isNews) {
+      await queueDelayNews(tx, { doctorId, day: today, until, minutes, sentBy: session.user.id });
+    }
     const action = delay ? 'doctor.late' : 'doctor.on_time';
     await audit({ action, entity: 'user', entityId: doctorId, before: doctor.delay, after: delay });
     return {};

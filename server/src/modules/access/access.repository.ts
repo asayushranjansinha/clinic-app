@@ -125,6 +125,7 @@ export async function moveContents(tx: Queryable, fromId: string, toId: string):
     fromId,
     toId,
   ]);
+  await tx.query('UPDATE messages SET patient_id = $2 WHERE patient_id = $1', [fromId, toId]);
   await tx.query('UPDATE files SET patient_id = $2 WHERE patient_id = $1', [fromId, toId]);
   await tx.query(
     `UPDATE patients t SET phone = coalesce(t.phone, f.phone), birth_year = coalesce(t.birth_year, f.birth_year),

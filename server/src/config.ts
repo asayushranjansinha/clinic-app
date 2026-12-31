@@ -13,6 +13,14 @@ const schema = z.object({
   FILES_DIR: z.string().min(1).default('storage'),
   /** Set when a reverse proxy in front of the server supplies the client address. */
   TRUST_PROXY: z.stringbool().default(false),
+  /** Meta's key and number for sending. Until both are set, messages only appear in the server log. */
+  WHATSAPP_TOKEN: z.string().min(1).optional(),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().regex(/^\d+$/).optional(),
+  /** Set once WhatsApp has approved the login code template. */
+  WHATSAPP_LOGIN_CODES: z.stringbool().default(false),
+  /** Both are needed to receive delivery reports. */
+  WHATSAPP_APP_SECRET: z.string().min(1).optional(),
+  WHATSAPP_VERIFY_TOKEN: z.string().min(16).optional(),
 });
 
 export type Config = z.infer<typeof schema>;

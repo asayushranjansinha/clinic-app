@@ -17,6 +17,7 @@ import { filesRoutes } from './modules/files/files.routes.ts';
 import { legalRoutes } from './modules/legal/legal.routes.ts';
 import { meRoutes } from './modules/me/me.routes.ts';
 import { recordsRoutes } from './modules/me/records.routes.ts';
+import { whatsAppWebhook } from './modules/messages/webhook.routes.ts';
 import { operationsRoutes } from './modules/operations/operations.routes.ts';
 import { patientsRoutes } from './modules/patients/patients.routes.ts';
 import { recoveryRoutes } from './modules/recovery/recovery.routes.ts';
@@ -89,6 +90,8 @@ export async function buildApp({ config, pool, sendCode }: AppDeps): Promise<Fas
       await v1.register(auditRoutes);
       await v1.register(meRoutes);
       await v1.register(recordsRoutes);
+      const { WHATSAPP_APP_SECRET: appSecret, WHATSAPP_VERIFY_TOKEN: verifyToken } = config;
+      if (appSecret && verifyToken) await v1.register(whatsAppWebhook, { appSecret, verifyToken });
     },
     { prefix: '/v1' },
   );

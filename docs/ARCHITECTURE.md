@@ -27,7 +27,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | P8 | See bills, payments and balance; pay by UPI QR | Built |
 | P9 | Pay inside the app | Planned (needs payment gateway) |
 | P10 | Upload old reports and photos | Built |
-| P11 | Reminders and after-care instructions | Built inside the app; messages outside it come with step 9 |
+| P11 | Reminders and after-care instructions | Built; WhatsApp reminders start once Meta approves the wording |
 | P12 | Fill in medical history before the first visit: conditions, current medicines, pregnancy, allergies | Built |
 | P13 | Read and accept a treatment estimate | Built |
 | P14 | Join a waiting list for an earlier slot | **Suggested** |
@@ -50,7 +50,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | R7 | Take full, part and advance payments | Built |
 | R8 | Bills as PDF | Built |
 | R9 | Close the cash drawer | Built |
-| R10 | Tell waiting patients the doctor is running late | Built inside the app; messages outside it come with step 9 |
+| R10 | Tell waiting patients the doctor is running late | Built; WhatsApp messages start once Meta approves the wording |
 | R11 | Import the old patient list from Excel | Built: a command run once while setting up a clinic |
 | R12 | Merge two records of the same patient | **Suggested** |
 | R13 | Print bills and prescriptions | Built |
@@ -81,7 +81,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | # | Feature | Status |
 |---|---|---|
 | O1 | Recovery list: unfinished treatment, dues, missed visits, check-ups due | Built |
-| O2 | Send reminders and see money recovered | Built: one tap opens WhatsApp with the message written; automatic sending comes with step 9 |
+| O2 | Send reminders and see money recovered | Built: one tap opens WhatsApp with the message written; reminders of booked visits go out by themselves |
 | O3 | Daily collection by cash, UPI and card | Built |
 | O4 | Discounts, refunds and cancelled payments | Built |
 | O5 | Add and remove staff, set roles, sign out a lost phone | Built |
@@ -132,7 +132,7 @@ flowchart LR
   API -.->|WebSocket: something changed| UI
   API --> PG[(PostgreSQL)]
   API --> Files[(Private file storage)]
-  Jobs[pg-boss worker] --> PG
+  Jobs[Background jobs] --> PG
   Jobs --> WA[WhatsApp]
   Jobs --> Backup[Encrypted off-site backup]
 ```
@@ -252,7 +252,7 @@ erDiagram
 | `payments` | Money that moved, including refunds and advances | patient_id, invoice_id, receipt_id, kind, amount, mode, received_at, received_by, refund_of, note, voided_at, voided_by, void_reason |
 | `cash_closes` | The daily drawer count | day, expected, counted, closed_by, note |
 | `follow_ups` | Calls and messages made, reminders for later, "not coming back" | patient_id, action, note, snooze_until, user_id, at |
-| `messages` | WhatsApp messages and their delivery | patient_id, kind, body, file_id, status, provider_id, error, attempts, sent_by |
+| `messages` | WhatsApp messages and their delivery | patient_id, appointment_id, visit_at, kind, params, body, file_id, status, provider_id, error, attempts, dedupe_key, next_try_at, expires_at, sent_by |
 | `legal_documents` | Every version of the terms and privacy policy | kind (terms or privacy), version, title, body, published_at |
 | `legal_acceptances` | Who accepted which version, when and on which phone | user_id, document_id, device_id, accepted_at |
 | `operations` | Stops a retry from saving twice | id, user_id, device_id, type, result, at |
@@ -282,7 +282,7 @@ Notes:
 - The recovery list is a query, not a table, so it cannot go stale. A follow-up is about the patient, not one treatment, because one call covers everything that is open.
 - The app's database user can add to `audit_log` but not change or remove rows.
 - `lab_orders` comes later as one extra table.
-- pg-boss keeps its own tables in a separate schema.
+- `messages` is also the queue for sending, so no separate job system is needed. A message is saved together with the change it is about.
 
 ### Indexes
 
@@ -327,7 +327,9 @@ Primary keys are indexed automatically. These are added because a specific scree
 | `payments` | (refund_of) where a refund | What was already given back |
 | `follow_ups` | (patient_id, at desc) | Last contact |
 | `messages` | (patient_id, created_at desc) | Message history |
-| `messages` | (created_at) where queued | The next message to send |
+| `messages` | (next_try_at) where queued or being sent | The next message to send |
+| `messages` | (appointment_id, created_at desc) | What a patient was already told about a visit |
+| `messages` | unique (dedupe_key) | One reminder per visit and time |
 | `legal_documents` | unique (kind, version) | One of each version; finds the newest |
 | `audit_log` | (entity, entity_id) | History of one record |
 
@@ -478,6 +480,21 @@ Each patient is listed once, with every reason that applies. The most important 
 - Patients see their own reminders in the app from a week before the next visit is due, and shared advice for 7 days.
 - **Running late:** staff set how late a doctor is, for the session going on. Waiting patients see it, and their expected time moves with it.
 
+### WhatsApp messages
+
+| Message | Who gets it | When |
+|---|---|---|
+| Visit reminder | Patients booked for tomorrow, unless they booked today | The day before, 10 AM to 8 PM |
+| Doctor is late | Patients still on their way to that session | 30 seconds after staff set it, so a wrong tap can be corrected |
+| Doctor is on time again | Only those who were told of the delay | The same |
+
+- Only patients who agreed to WhatsApp get messages. This is checked again just before sending, together with whether the visit still stands.
+- A clear refusal is tried again after 1, 5, 15, 30 and 60 minutes, unless it is final. If no clear answer came, the message may have arrived, so it is not sent again.
+- The wording is in `server/src/modules/messages/templates.ts`. Meta has to approve it: `npm run whatsapp-templates -w server` shows it, and `-- --submit` sends it for approval. A changed text needs a new name.
+- Login codes go out directly, not through the queue, and are never stored in readable form.
+- Meta did not let the unverified test account create the login code template. A clinic most likely needs a verified Meta business account for it.
+- Settings in `server/.env`: `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` turn sending on (without both, messages only appear in the server log), `WHATSAPP_LOGIN_CODES=true` sends login codes too, `WHATSAPP_ACCOUNT_ID` is for submitting wording, and `WHATSAPP_APP_SECRET` with `WHATSAPP_VERIFY_TOKEN` turn on delivery reports, which need a public address.
+
 ### What the patient sees
 
 | Shown automatically | Only when the doctor shares it | Never shown |
@@ -534,7 +551,7 @@ Each patient is listed once, with every reason that applies. The most important 
 | `GET /v1/recovery`, `GET /v1/patients/:id/recovery` | Patients to bring back with the results so far, and one patient's reasons and follow-ups (owner) |
 | `GET /v1/auth/code-usage` | Login codes sent in the last day, against the limit (owner) |
 | `GET /v1/reports/...` | Owner reports |
-| `POST /v1/webhooks/whatsapp` | Delivery updates, signature checked |
+| `GET`, `POST /v1/webhooks/whatsapp` | Meta confirms the address, and sends delivery reports with a signature |
 | `GET /health` | Monitoring |
 
 ### Bringing over an old patient list

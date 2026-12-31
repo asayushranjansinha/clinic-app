@@ -42,7 +42,7 @@ export interface TestClinic {
 }
 
 /** A complete server on its own throwaway PostgreSQL database. */
-export async function createClinic(): Promise<TestClinic> {
+export async function createClinic(settings: NodeJS.ProcessEnv = {}): Promise<TestClinic> {
   const { DATABASE_OWNER_URL, DATABASE_URL, DB_APP_PASSWORD } = process.env;
   if (!DATABASE_OWNER_URL || !DATABASE_URL || !DB_APP_PASSWORD) throw new Error('Run "npm run setup -w server" first.');
   const name = `clinic_test_${randomBytes(6).toString('hex')}`;
@@ -68,7 +68,7 @@ export async function createClinic(): Promise<TestClinic> {
   const sent: TestClinic['sent'] = [];
   const filesDir = await mkdtemp(join(tmpdir(), 'clinic-test-'));
   const app = await buildApp({
-    config: loadConfig({ NODE_ENV: 'test', DATABASE_URL, SERVER_SECRET: 'x'.repeat(32), FILES_DIR: filesDir }),
+    config: loadConfig({ NODE_ENV: 'test', DATABASE_URL, SERVER_SECRET: 'x'.repeat(32), FILES_DIR: filesDir, ...settings }),
     pool,
     sendCode: async (phone, code) => void sent.push({ phone, code }),
   });

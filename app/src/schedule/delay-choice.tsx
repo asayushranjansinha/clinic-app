@@ -28,7 +28,7 @@ export function DelayChoice({ doctor, today }: { doctor: Doctor; today: string }
           if (!save.isPending && Number(value) !== minutes) save.mutate({ doctorId: doctor.id, minutes: Number(value) });
         }}
       />
-      <Text variant="caption" color={colors.muted}>Patients waiting today see this in their app, with a new time.</Text>
+      <Text variant="caption" color={colors.muted}>Patients waiting today see this in their app, with a new time. Those still on their way who agreed to WhatsApp also get a message.</Text>
       <ErrorNote error={save.error} />
     </>
   );
