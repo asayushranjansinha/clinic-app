@@ -4,6 +4,7 @@ import { can, financialYear } from '@clinic/shared';
 import { AppError } from '../../common/errors.ts';
 import { clinicNow } from '../../db/clinic-time.ts';
 import type { Queryable } from '../../db/pool.ts';
+import { dropNews, queueBillNews } from '../notifications/notifications.service.ts';
 import { operation } from '../operations/operation.ts';
 import { findPatient } from '../patients/patients.repository.ts';
 import { listServices } from '../services/services.repository.ts';
@@ -30,6 +31,7 @@ export const addBill = operation({
     await settlePatient(tx, patientId);
     const after = await bills.lockBill(tx, id);
     await audit({ action: 'bill.added', entity: 'patient', entityId: patientId, after });
+    await queueBillNews(tx, patientId, id);
     return { id, number };
   },
 });
@@ -54,6 +56,7 @@ export const cancelBill = operation({
   async run({ tx, audit }, { id, version, reason }) {
     const before = await requireOpen(tx, id, version);
     await bills.cancelBill(tx, id, reason);
+    await dropNews(tx, id);
     await settlePatient(tx, before.patientId);
     const after = await bills.lockBill(tx, id);
     await audit({ action: 'bill.cancelled', entity: 'patient', entityId: before.patientId, before, after });

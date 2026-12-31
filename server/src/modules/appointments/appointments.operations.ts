@@ -3,7 +3,9 @@
 import { type AppointmentStatus, canMove, nextStatuses } from '@clinic/shared';
 import { AppError } from '../../common/errors.ts';
 import { clinicNow } from '../../db/clinic-time.ts';
+import type { Queryable } from '../../db/pool.ts';
 import { queueVisitNews } from '../messages/messages.service.ts';
+import { queueTurnNews } from '../notifications/notifications.service.ts';
 import { operation } from '../operations/operation.ts';
 import { findPatient } from '../patients/patients.repository.ts';
 import * as appointments from './appointments.repository.ts';
@@ -84,6 +86,7 @@ export const setAppointmentStatus = operation({
     if (isConfirmed) await queueVisitNews(tx, 'visit_booked', id, session.user.id);
     // Someone already here hears it at the desk.
     if (status === 'cancelled' && canMove(before.status)) await queueVisitNews(tx, 'visit_cancelled', id, session.user.id);
+    if (status === 'with_doctor' || status === 'done') await tellNext(tx, after.doctor.id, at);
     return { version: after.version };
   },
 });
@@ -99,6 +102,11 @@ export const setAppointmentUrgent = operation({
     return { version: after.version };
   },
 });
+
+/** A queue that moved while the phone was without internet says nothing about now. */
+async function tellNext(tx: Queryable, doctorId: string, movedAt: Date): Promise<void> {
+  if (Date.now() - movedAt.getTime() < 5 * 60 * 1000) await queueTurnNews(tx, doctorId);
+}
 
 const ACTION: Record<AppointmentStatus, string> = {
   requested: 'appointment.requested',

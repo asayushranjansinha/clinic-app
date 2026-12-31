@@ -9,6 +9,7 @@ import { dueOf, settlePatient } from '../billing/billing.service.ts';
 import { listBills } from '../billing/bills.repository.ts';
 import { cancelReceipt, insertPayment, lockReceipt } from '../billing/payments.repository.ts';
 import { requireConfirmed } from '../me/records.service.ts';
+import { queuePaymentNews } from '../notifications/notifications.service.ts';
 import type { PaymentStatus, StartedPayment } from './online-payments.schemas.ts';
 import * as online from './online-payments.repository.ts';
 
@@ -145,6 +146,7 @@ async function recordPayment(db: Pool, id: string, link: Extract<LinkState, { st
     await settlePatient(tx, patientId);
     const after = { receiptId: id, amount, paymentId };
     await insertEntry(tx, { userId, deviceId: null }, { action: 'payment.online', entity: 'patient', entityId: patientId, after });
+    await queuePaymentNews(tx, patientId, id, amount);
   });
 }
 

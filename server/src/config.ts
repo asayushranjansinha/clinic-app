@@ -23,6 +23,8 @@ const schema = z.object({
   /** Both are needed to receive delivery reports. */
   WHATSAPP_APP_SECRET: z.string().min(1).optional(),
   WHATSAPP_VERIFY_TOKEN: z.string().min(16).optional(),
+  /** Only needed once the Expo account asks for a key. In development, it sends to real phones instead of the simulator. */
+  EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
   /** The clinic's own account with one payment provider. Without any, patients cannot pay inside the app. */
   RAZORPAY_KEY_ID: z.string().regex(/^rzp_(test|live)_/).optional(),
   RAZORPAY_KEY_SECRET: z.string().min(1).optional(),

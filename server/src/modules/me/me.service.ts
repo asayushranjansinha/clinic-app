@@ -1,12 +1,13 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { addDays, addMinutes, BOOK_AHEAD_DAYS, compareInQueue, isOpen } from '@clinic/shared';
+import { addDays, addMinutes, BOOK_AHEAD_DAYS, isOpen } from '@clinic/shared';
 import { AppError } from '../../common/errors.ts';
 import { clinicNow } from '../../db/clinic-time.ts';
 import type { Pool } from '../../db/pool.ts';
 import { listDay } from '../appointments/appointments.repository.ts';
 import type { Slots } from '../appointments/appointments.schemas.ts';
 import { findSlots } from '../appointments/appointments.service.ts';
+import { queueOf } from '../notifications/notifications.service.ts';
 import type { OperationRequest } from '../operations/operations.schemas.ts';
 import { runOnce } from '../operations/operations.service.ts';
 import { findDoctor, listDoctors } from '../schedule/schedule.repository.ts';
@@ -66,9 +67,7 @@ export async function getQueue(db: Pool, userId: string, visitId: string): Promi
   if (mine.date !== today || !isOpen(mine.status) || mine.status === 'requested') return null;
 
   const [day, doctor] = await Promise.all([listDay(db, today), findDoctor(db, mine.doctor.id)]);
-  const open = day
-    .filter((visit) => visit.doctor.id === mine.doctor.id && isOpen(visit.status) && visit.status !== 'requested')
-    .sort(compareInQueue);
+  const open = queueOf(day, mine.doctor.id);
   const withDoctor = open.find(({ status }) => status === 'with_doctor');
   const nowSeeing = withDoctor?.tokenNo ?? null;
   if (mine.status === 'with_doctor') return { ahead: 0, nowSeeing, expectedAt: null, lateMinutes: 0 };

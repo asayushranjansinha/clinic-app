@@ -18,6 +18,7 @@ import { legalRoutes } from './modules/legal/legal.routes.ts';
 import { meRoutes } from './modules/me/me.routes.ts';
 import { recordsRoutes } from './modules/me/records.routes.ts';
 import { whatsAppWebhook } from './modules/messages/webhook.routes.ts';
+import { notificationsRoutes } from './modules/notifications/notifications.routes.ts';
 import { onlinePaymentsRoutes } from './modules/online-payments/online-payments.routes.ts';
 import { paymentReturn } from './modules/online-payments/return.routes.ts';
 import { razorpayWebhook } from './modules/online-payments/webhook.routes.ts';
@@ -96,6 +97,7 @@ export async function buildApp({ config, pool, sendCode, gateway = null }: AppDe
       await v1.register(filesRoutes);
       await v1.register(staffRoutes);
       await v1.register(auditRoutes);
+      await v1.register(notificationsRoutes);
       await v1.register(meRoutes);
       await v1.register(recordsRoutes);
       await v1.register(onlinePaymentsRoutes);

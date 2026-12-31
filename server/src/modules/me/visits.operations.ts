@@ -7,6 +7,7 @@ import type { Queryable } from '../../db/pool.ts';
 import * as appointments from '../appointments/appointments.repository.ts';
 import type { Appointment } from '../appointments/appointments.schemas.ts';
 import { findPlace, refuseIfTaken, refuseSecondVisit, requireUnchanged, summaryOf } from '../appointments/booking.ts';
+import { dropNews, queueCancelledNews, queueRequestNews } from '../notifications/notifications.service.ts';
 import { patientOperation } from '../operations/operation.ts';
 import { bookVisitInput, cancelVisitInput, moveVisitInput } from './me.schemas.ts';
 import { requirePerson } from './people.operations.ts';
@@ -44,6 +45,7 @@ export const bookVisit = patientOperation({
       }),
     );
     await audit({ action: `appointment.${status}`, entity: 'appointment', entityId: id, after: summaryOf(after) });
+    if (status === 'requested') await queueRequestNews(tx, id);
     return { id, status, tokenNo: after.tokenNo };
   },
 });
@@ -83,6 +85,9 @@ export const cancelVisit = patientOperation({
       before: { status: before.status },
       after: { status: 'cancelled' },
     });
+    await dropNews(tx, id);
+    // A request nobody answered yet needs no more work.
+    if (before.status === 'booked') await queueCancelledNews(tx, id);
     return {};
   },
 });

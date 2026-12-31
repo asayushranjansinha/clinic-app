@@ -84,12 +84,12 @@ export async function rotateToken(
 
 /** Returns false if the phone was already signed out. */
 export async function revokeDevice(db: Queryable, deviceId: string): Promise<boolean> {
-  const { rowCount } = await db.query('UPDATE devices SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL', [
+  const { rowCount } = await db.query('UPDATE devices SET revoked_at = now(), push_token = NULL WHERE id = $1 AND revoked_at IS NULL', [
     deviceId,
   ]);
   return Boolean(rowCount);
 }
 
 export async function revokeAllDevices(db: Queryable, userId: string): Promise<void> {
-  await db.query('UPDATE devices SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
+  await db.query('UPDATE devices SET revoked_at = now(), push_token = NULL WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
 }

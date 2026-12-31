@@ -27,7 +27,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | P8 | See bills, payments and balance; pay by UPI QR | Built |
 | P9 | Pay inside the app | Built; real payments need the clinic's own Razorpay or PhonePe account |
 | P10 | Upload old reports and photos | Built |
-| P11 | Reminders and after-care instructions | Built; WhatsApp reminders start once Meta approves the wording |
+| P11 | Reminders and after-care instructions | Built, as notifications in the app; WhatsApp reminders start once Meta approves the wording |
 | P12 | Fill in medical history before the first visit: conditions, current medicines, pregnancy, allergies | Built |
 | P13 | Read and accept a treatment estimate | Built |
 | P14 | Join a waiting list for an earlier slot | **Suggested** |
@@ -50,7 +50,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | R7 | Take full, part and advance payments | Built |
 | R8 | Bills as PDF | Built |
 | R9 | Close the cash drawer | Built |
-| R10 | Tell waiting patients the doctor is running late | Built; WhatsApp messages start once Meta approves the wording |
+| R10 | Tell waiting patients the doctor is running late | Built, as notifications in the app; WhatsApp messages start once Meta approves the wording |
 | R11 | Import the old patient list from Excel | Built: a command run once while setting up a clinic |
 | R12 | Merge two records of the same patient | **Suggested** |
 | R13 | Print bills and prescriptions | Built |
@@ -104,6 +104,7 @@ What the finished app does for each person. Use the numbers to add, drop or chan
 | A4 | Encrypted backups with tested restore | Planned |
 | A5 | Tablet layout for the reception desk | **Suggested** |
 | A6 | Read the terms of use and privacy policy at any time, accept them at first sign in, and again when a new version comes out | Built |
+| A7 | Notifications: patients hear about their visits, their turn, documents and bills; the front desk about requests, cancelled visits and online payments | Built; real iPhones need Apple's developer account |
 
 ### Not planned
 
@@ -225,7 +226,7 @@ erDiagram
   INVOICES ||--o{ PAYMENTS : "settled by"
 ```
 
-### The 30 tables
+### The 32 tables
 
 | Table | Why it exists | Main columns |
 |---|---|---|
@@ -254,7 +255,9 @@ erDiagram
 | `online_refunds` | Money going back through the gateway; its id is the refund's receipt id | online_payment_id, amount, status, gateway_refund_id, error, next_try_at |
 | `cash_closes` | The daily drawer count | day, expected, counted, closed_by, note |
 | `follow_ups` | Calls and messages made, reminders for later, "not coming back" | patient_id, action, note, snooze_until, user_id, at |
-| `messages` | WhatsApp messages and their delivery | patient_id, appointment_id, visit_at, kind, params, body, file_id, status, provider_id, error, attempts, dedupe_key, next_try_at, expires_at, sent_by |
+| `messages` | News about a visit and its delivery, in the app or by WhatsApp | patient_id, appointment_id, visit_at, kind, channel, params, body, file_id, status, provider_id, error, attempts, dedupe_key, next_try_at, expires_at, sent_by |
+| `notifications` | Everything else that appears on phones, waiting to go out or sent. Kept 30 days | user_id, audience, kind, title, body, link, source_id, dedupe_key, status, error, attempts, next_try_at, expires_at |
+| `push_tickets` | What Expo took on, until it says whether the phone still has the app | id, token, sent_at |
 | `legal_documents` | Every version of the terms and privacy policy | kind (terms or privacy), version, title, body, published_at |
 | `legal_acceptances` | Who accepted which version, when and on which phone | user_id, document_id, device_id, accepted_at |
 | `operations` | Stops a retry from saving twice | id, user_id, device_id, type, result, at |
@@ -486,6 +489,19 @@ Each patient is listed once, with every reason that applies. The most important 
 - Patients see their own reminders in the app from a week before the next visit is due, and shared advice for 7 days.
 - **Running late:** staff set how late a doctor is, for the session going on. Waiting patients see it, and their expected time moves with it.
 
+### Notifications
+
+- They go through Expo's push service, which passes them on to Apple and Google. The server only knows a small `PushSender` interface (`server/src/push`), so another way of sending is one more file there.
+- Patients hear about: a visit booked, moved or cancelled, tomorrow's visit, a late doctor, their turn (at most 2 people before them, once per visit), and new documents, advice and bills. Records are announced only after the clinic has confirmed the patient.
+- Reception and the owner hear about: booking requests, visits cancelled by patients and online payments.
+- Anyone near a phone can read them, and they pass through Expo, Apple and Google. So they never say what is being treated, which document it is or, to staff, which patient it is about.
+- **One channel for each piece of news.** News about a visit goes to the app if the patient has it with notifications on. WhatsApp takes over only if there is no such phone or the app certainly did not show it. After an unclear answer the same notification is repeated, which replaces the first one on the phone.
+- Documents, advice and bills wait 30 seconds, so something shared by mistake can be taken back. Several documents together make one notification.
+- A phone gets news only for whoever signed in on it last, and for nobody after signing out. Phones that no longer have the app are forgotten.
+- Notifications can be off or late, so the app itself always shows the same news.
+- In development they appear on this Mac's iPhone simulator, without Expo. Real phones need an Expo project (`extra.eas.projectId` in `app/app.json`). `EXPO_ACCESS_TOKEN` in `server/.env` is needed only if the Expo account asks for a key.
+- The privacy policy has to name Expo among the services that handle data.
+
 ### WhatsApp messages
 
 | Message | Who gets it | When |
@@ -526,7 +542,7 @@ Each patient is listed once, with every reason that applies. The most important 
 
 - Login codes by WhatsApp or SMS: a messaging account. In development the code is printed in the server log.
 - Paying online: the clinic's own Razorpay or PhonePe account. Without it, the app shows the clinic's UPI QR code and reception records the payment.
-- Push notifications: Apple and Google developer accounts.
+- Notifications on real phones: a free Expo account, Apple's developer account for iPhones, and a free Firebase project for Android.
 
 ### Paying online
 
@@ -555,6 +571,7 @@ Each patient is listed once, with every reason that applies. The most important 
 | `POST /v1/patient-auth/code`, `/verify` | Patient sign in |
 | `POST /v1/me/operations` | Send one change by a patient, from their own list of allowed changes |
 | `GET /v1/me/people`, `/doctors`, `/slots`, `/visits`, `/visits/:id/queue` | A patient's family, the doctors, free times, their visits and their place in today's queue |
+| `POST /v1/devices/push-token` | Where to show notifications on this phone, or that they are off |
 | `GET /v1/me/people/:id/record`, `/account`, `/history` | A confirmed person's visits, treatments and prescriptions, their bills, and their medical history |
 | `GET`, `POST /v1/me/people/:id/files`, `GET /v1/me/files/:id` | List, add and open files on the patient side |
 | `POST /v1/me/people/:id/payments`, `GET /v1/me/payments/:id` | Open a page to pay what is due, and ask whether the money arrived |
@@ -610,7 +627,7 @@ Every step is reviewed before the next one starts. "Done when" is checked on a r
 |---|---|---|---|
 | 0. Review | This document agreed; suggested features accepted or dropped | All | You approve it in writing |
 | 1. Screen design | Every staff and patient screen as pictures, no code | All | You approve the look and the flow |
-| 2. Foundation | Project setup, all 30 tables, migrations, staff logins, roles, audit log, versioned terms | O5, O7, A1, A6 | Each role is refused everything the role table forbids |
+| 2. Foundation | Project setup, all 32 tables, migrations, staff logins, roles, audit log, versioned terms | O5, O7, A1, A6 | Each role is refused everything the role table forbids |
 | 3. Clinic day | Patients, specialty setups, doctor hours, times and tokens, appointments, visit forms, health readings, treatments | R1-R4, R14, D1-D4, D8-D10, D13, D14, O12 | Two people booking the same time or token at once never both get it, and one day runs correctly in all three setups |
 | 4. Money | Invoices, payments, advances, refunds, cash close | R7, R9, O3, O4, O6 | Balances stay correct through part payments, cancellations and refunds |
 | 5. Staff app | Staff screens on the real backend, offline saving and syncing, app lock | A2, A3 | A full clinic day with the internet cut loses and repeats nothing |

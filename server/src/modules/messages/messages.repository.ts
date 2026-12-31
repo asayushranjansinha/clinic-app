@@ -2,9 +2,10 @@
 
 import { ZONE } from '../../db/clinic-time.ts';
 import type { Queryable } from '../../db/pool.ts';
+import { hasPatientApp } from '../notifications/notifications.repository.ts';
 import type { MessageKind } from './templates.ts';
 
-/** A visit whose patient agreed to WhatsApp messages. */
+/** A visit whose patient can be told about it. */
 export interface Recipient {
   appointmentId: string;
   patientId: string;
@@ -21,8 +22,9 @@ export interface Recipient {
   endsAt: Date;
 }
 
-/** Only someone who said yes to WhatsApp and is still on the patient list. */
-const REACHABLE = 'p.whatsapp_ok AND p.phone IS NOT NULL AND p.archived_at IS NULL';
+const HAS_WHATSAPP = 'p.whatsapp_ok AND p.phone IS NOT NULL';
+/** Still on the patient list, and either has the app with notifications on or said yes to WhatsApp. */
+const REACHABLE = `p.archived_at IS NULL AND ((${HAS_WHATSAPP}) OR ${hasPatientApp('p.user_id')})`;
 
 const RECIPIENT = `SELECT a.id AS "appointmentId", p.id AS "patientId", p.full_name AS "patientName", d.name AS "doctorName",
     c.name AS "clinicName", c.phone AS "clinicPhone",
@@ -145,9 +147,14 @@ const STILL_TRUE = `EXISTS (SELECT 1 FROM appointments a JOIN patients p ON p.id
 export interface Outgoing {
   id: string;
   kind: MessageKind;
-  phone: string;
+  appointmentId: string;
+  /** The patient's login, which may have the app. */
+  userId: string | null;
+  /** Null when the patient did not agree to WhatsApp. */
+  phone: string | null;
   params: string[];
   attempts: number;
+  expiresAt: Date;
 }
 
 /**
@@ -157,12 +164,13 @@ export interface Outgoing {
 export async function takeNext(db: Queryable): Promise<Outgoing | null> {
   const { rows } = await db.query<Outgoing>(
     `UPDATE messages m SET status = 'sending', attempts = attempts + 1, updated_at = now()
-     FROM (SELECT m.id, (SELECT p.phone FROM appointments a JOIN patients p ON p.id = a.patient_id
-                         WHERE a.id = m.appointment_id) AS phone
-           FROM messages m
+     FROM (SELECT m.id, p.user_id, CASE WHEN ${HAS_WHATSAPP} THEN p.phone END AS phone
+           FROM messages m JOIN appointments a ON a.id = m.appointment_id JOIN patients p ON p.id = a.patient_id
            WHERE m.status = 'queued' AND m.next_try_at <= now() AND m.expires_at > now() AND ${STILL_TRUE}
            ORDER BY m.next_try_at LIMIT 1 FOR UPDATE OF m SKIP LOCKED) next
-     WHERE m.id = next.id RETURNING m.id, m.kind, next.phone, m.params, m.attempts`,
+     WHERE m.id = next.id
+     RETURNING m.id, m.kind, m.appointment_id AS "appointmentId", next.user_id AS "userId", next.phone, m.params,
+               m.attempts, m.expires_at AS "expiresAt"`,
   );
   return rows[0] ?? null;
 }
@@ -190,6 +198,14 @@ export async function markSent(db: Queryable, id: string, providerId: string | n
     `UPDATE messages SET provider_id = $2, status = CASE WHEN status = 'sending' THEN 'sent' ELSE status END,
             error = NULL, updated_at = now() WHERE id = $1`,
     [id, providerId],
+  );
+}
+
+/** Shown on the patient's phone by the app, so WhatsApp is not needed. Keeps what it said there. */
+export async function markShown(db: Queryable, id: string, body: string): Promise<void> {
+  await db.query(
+    "UPDATE messages SET status = 'sent', channel = 'app', body = $2, error = NULL, updated_at = now() WHERE id = $1",
+    [id, body],
   );
 }
 

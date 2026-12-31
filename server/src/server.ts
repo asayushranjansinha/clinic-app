@@ -4,9 +4,12 @@ import { buildApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { createPool } from './db/pool.ts';
 import { startDelivery } from './modules/messages/delivery.ts';
+import { startNotifications } from './modules/notifications/delivery.ts';
 import { startPaymentJobs } from './modules/online-payments/jobs.ts';
 import { chooseGateway } from './payment-gateways/choose.ts';
 import { standInGateway } from './payment-gateways/stand-in.ts';
+import { expoSender } from './push/expo.ts';
+import { simulatorSender } from './push/simulator.ts';
 import { cloudApiSender } from './whatsapp/cloud-api.ts';
 import { whatsAppCodeSender } from './whatsapp/login-code.ts';
 import { logSender } from './whatsapp/sender.ts';
@@ -36,7 +39,10 @@ const app = await buildApp({
 
 if (standIn) await app.register(standIn.pages);
 
-const stopDelivery = startDelivery(pool, whatsApp ?? logSender, app.log);
+const { EXPO_ACCESS_TOKEN: expoToken } = config;
+const push = config.NODE_ENV === 'development' && !expoToken ? simulatorSender : expoSender(expoToken);
+const stopDelivery = startDelivery(pool, { push, whatsApp: whatsApp ?? logSender }, app.log);
+const stopNotifications = startNotifications(pool, push, app.log);
 const stopPaymentJobs = gateway ? startPaymentJobs({ db: pool, gateway }, app.log) : async () => {};
 
 /** Requests under way get this long to finish. Phones keep idle connections open for much longer. */
@@ -45,7 +51,7 @@ const GRACE_MS = 5_000;
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
     setTimeout(() => app.server.closeAllConnections(), GRACE_MS).unref();
-    await Promise.all([app.close(), stopDelivery(), stopPaymentJobs()]);
+    await Promise.all([app.close(), stopDelivery(), stopNotifications(), stopPaymentJobs()]);
     await pool.end();
   });
 }

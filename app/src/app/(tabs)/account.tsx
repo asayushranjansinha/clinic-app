@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
-import { formatPhone } from '@clinic/shared';
+import { formatPhone, runsDesk } from '@clinic/shared';
 import { useMutation } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
@@ -10,6 +10,7 @@ import { useLegalDocuments } from '@/api/queries';
 import { brand } from '@/brand';
 import { LegalRows } from '@/legal/legal-rows';
 import { MyProfileHead } from '@/my/my-profile-head';
+import { NotificationsRow } from '@/notifications/notification-rows';
 import { useUnsent } from '@/offline/use-offline';
 import { DeleteLogin } from '@/session/delete-login';
 import { sessionStore } from '@/session/session-store';
@@ -48,6 +49,7 @@ export default function Account() {
       <List>
         <Row icon={Phone} title="Mobile number" detail={formatPhone(user.phone)} />
         {isStaff && <Row icon={Stethoscope} title="Role" detail={describeRoles(user)} />}
+        {(!isStaff || runsDesk(user)) && <NotificationsRow />}
       </List>
       {may('settings.manage') && (
         <List>

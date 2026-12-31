@@ -5,6 +5,7 @@ import { AppError } from '../../common/errors.ts';
 import type { Queryable } from '../../db/pool.ts';
 import { CLINIC_ID } from '../clinic/clinic.repository.ts';
 import { operation } from '../operations/operation.ts';
+import { dropNews, queueDocumentNews } from '../notifications/notifications.service.ts';
 import * as files from './files.repository.ts';
 import { removeFileInput, shareFileInput, updateFileInput } from './files.schemas.ts';
 
@@ -28,6 +29,8 @@ export const shareFile = operation({
     const { patientId, shared: before } = await requireFile(tx, id);
     if (before === shared) return {};
     await files.setShared(tx, id, shared);
+    if (patientId && shared) await queueDocumentNews(tx, patientId, id);
+    else await dropNews(tx, id);
     const action = shared ? 'file.shared' : 'file.unshared';
     await audit({ action, entity: 'patient', entityId: patientId, before: { id, shared: before }, after: { id, shared } });
     return {};
@@ -41,6 +44,7 @@ export const removeFile = operation({
   async run({ tx, audit }, { id }) {
     const { patientId, ...before } = await requireFile(tx, id);
     await files.archive(tx, id);
+    await dropNews(tx, id);
     await audit({ action: 'file.removed', entity: 'patient', entityId: patientId, before: { id, ...before }, after: null });
     return {};
   },

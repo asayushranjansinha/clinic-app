@@ -3,6 +3,7 @@
 import type { Prescription } from '@clinic/shared';
 import { AppError } from '../../common/errors.ts';
 import { violates } from '../../db/violations.ts';
+import { dropNews, queueDocumentNews } from '../notifications/notifications.service.ts';
 import { operation } from '../operations/operation.ts';
 import { addTemplateInput, issuePrescriptionInput, removeTemplateInput } from './clinical.schemas.ts';
 import * as prescriptions from './prescriptions.repository.ts';
@@ -26,6 +27,9 @@ export const issuePrescription = operation({
       throw new AppError('invalid_input', 'Add at least one medicine.');
     }
     await prescriptions.insertPrescription(tx, { id, visitId, doctorId: session.user.id, items, advice, replacesId, at });
+    // The one before may have been written only seconds ago.
+    if (before) await dropNews(tx, before.id);
+    if (items.length > 0) await queueDocumentNews(tx, patientId, id);
     await audit({
       action: items.length === 0 ? 'prescription.withdrawn' : before?.items.length ? 'prescription.replaced' : 'prescription.issued',
       entity: 'patient',

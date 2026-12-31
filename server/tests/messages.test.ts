@@ -6,6 +6,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import { addDays, uuidv7 } from '@clinic/shared';
 import { deliverDue } from '../src/modules/messages/delivery.ts';
 import { queueReminders } from '../src/modules/messages/messages.service.ts';
+import type { PushSender } from '../src/push/sender.ts';
 import type { OutgoingTemplate, SendResult } from '../src/whatsapp/sender.ts';
 import { createClinic, type Reply, type TestClinic } from './clinic.ts';
 
@@ -74,13 +75,19 @@ const messagesOf = async (appointmentId: string) =>
   (await clinic.pool.query("SELECT * FROM messages WHERE appointment_id = $1 AND kind <> 'visit_booked' ORDER BY created_at, id", [appointmentId])).rows;
 const skipWaits = () => clinic.pool.query("UPDATE messages SET next_try_at = now() WHERE status = 'queued'");
 
+/** Nobody in these tests has the app. */
+const noPush: PushSender = { send: async () => assert.fail('no app'), findReceipts: async () => [] };
+
 /** Sends what is due through a stand-in that gives this answer each time. */
 async function deliver(answer?: SendResult): Promise<OutgoingTemplate[]> {
   await skipWaits();
   const out: OutgoingTemplate[] = [];
-  await deliverDue(clinic.pool, async (message) => {
-    out.push(message);
-    return answer ?? { outcome: 'sent', providerId: `wamid.${uuidv7()}` };
+  await deliverDue(clinic.pool, {
+    push: noPush,
+    whatsApp: async (message) => {
+      out.push(message);
+      return answer ?? { outcome: 'sent', providerId: `wamid.${uuidv7()}` };
+    },
   });
   return out;
 }
@@ -223,7 +230,7 @@ test('a refusal is tried again later, but not when it is final or nobody answere
   const waiting = await statusNow();
   assert.equal(waiting.status, 'queued');
   assert.ok(waiting.next_try_at > new Date());
-  assert.equal(await deliverDue(clinic.pool, async () => assert.fail('too early')), 0);
+  assert.equal(await deliverDue(clinic.pool, { push: noPush, whatsApp: async () => assert.fail('too early') }), 0);
   assert.equal((await deliver({ outcome: 'unknown' })).length, 1);
   assert.deepEqual([(await statusNow()).status, (await statusNow()).error], ['failed', 'no_answer']);
   assert.deepEqual(await deliver(), []);
@@ -252,7 +259,7 @@ test('two workers never send the same message, and a cut-off one is not repeated
     seen.push(reference!);
     return { outcome: 'sent', providerId: null };
   };
-  await Promise.all([1, 2, 3].map(() => deliverDue(clinic.pool, send)));
+  await Promise.all([1, 2, 3].map(() => deliverDue(clinic.pool, { push: noPush, whatsApp: send })));
   assert.deepEqual([seen.length, new Set(seen).size], [6, 6]);
 
   const cut = await book(doctor, addDays(today, 1));

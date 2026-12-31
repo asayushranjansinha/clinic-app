@@ -6,6 +6,7 @@ import { clinicNow } from '../../db/clinic-time.ts';
 import type { Queryable } from '../../db/pool.ts';
 import { violates } from '../../db/violations.ts';
 import { lockAppointment, setStatus } from '../appointments/appointments.repository.ts';
+import { dropNews, queueAdviceNews } from '../notifications/notifications.service.ts';
 import { operation } from '../operations/operation.ts';
 import { findPatient } from '../patients/patients.repository.ts';
 import type { Session } from '../sessions/sessions.schemas.ts';
@@ -63,6 +64,8 @@ export const shareVisit = operation({
       throw new AppError('conflict', 'There is nothing to share yet. Write a note for the patient first.');
     }
     await visits.setShared(tx, id, shared);
+    if (shared) await queueAdviceNews(tx, visit.patientId, id);
+    else await dropNews(tx, id);
     const action = shared ? 'visit.shared' : 'visit.unshared';
     await audit({ action, entity: 'patient', entityId: visit.patientId, before: { id, shared: !shared }, after: { id, shared } });
     return {};

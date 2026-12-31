@@ -143,7 +143,7 @@ export async function moveContents(tx: Queryable, fromId: string, toId: string):
 
 export async function revokePatientDevices(tx: Queryable, userId: string): Promise<number> {
   const { rowCount } = await tx.query(
-    "UPDATE devices SET revoked_at = now() WHERE user_id = $1 AND audience = 'patient' AND revoked_at IS NULL",
+    "UPDATE devices SET revoked_at = now(), push_token = NULL WHERE user_id = $1 AND audience = 'patient' AND revoked_at IS NULL",
     [userId],
   );
   return rowCount ?? 0;

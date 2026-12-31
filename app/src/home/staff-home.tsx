@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
+import { runsDesk } from '@clinic/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { RequestsNote } from '@/access/requests-note';
 import { brand } from '@/brand';
 import { usePermissions, useSession } from '@/session/use-session';
 import { describeRoles } from '@/team/roles';
+import { TurnOnNotifications } from '@/notifications/notification-rows';
 import { DoctorsToday } from '@/schedule/doctors-today';
 import { Chip } from '@/ui/chip';
 import { Screen } from '@/ui/screen';
@@ -40,6 +42,7 @@ export function StaffHome() {
       {may('schedule.manage') && (
         <>
           <RequestsNote />
+          {runsDesk(user) && <TurnOnNotifications detail="Hear about new requests and online payments" />}
           <TodayNumbers />
           <DoctorsToday />
         </>

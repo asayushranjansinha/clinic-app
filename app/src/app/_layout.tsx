@@ -12,10 +12,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { queryClient } from '@/api/query-client';
 import { forgetTemporaryFiles } from '@/files/temporary';
+import { PushNews } from '@/notifications/push-news';
 import { Sync } from '@/offline/sync';
 import { AppLock } from '@/session/app-lock';
 import { sessionStore } from '@/session/session-store';
-import { useIsPatient, usePermissions, useSessionState } from '@/session/use-session';
+import { useIsActive, useIsPatient, usePermissions, useSessionState } from '@/session/use-session';
 import { colors } from '@/ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -29,6 +30,7 @@ export default function RootLayout() {
   const state = useSessionState();
   const may = usePermissions();
   const isPatient = useIsPatient();
+  const isActive = useIsActive();
   const ready = (fontsReady || fontError !== null) && state.status !== 'loading';
 
   useEffect(() => void sessionStore.restore(), []);
@@ -138,6 +140,7 @@ export default function RootLayout() {
             <Stack.Screen name="activity" />
           </Stack.Protected>
         </Stack>
+        {state.status === 'signedIn' && isActive && <PushNews key={state.session.deviceId} />}
       </AppLock>
     </QueryClientProvider>
   );

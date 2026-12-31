@@ -39,6 +39,9 @@ export function can(roles: Roles, permission: Permission): boolean {
   );
 }
 
+/** Who runs the front desk, and so hears what patients do in the app. */
+export const runsDesk = (roles: Roles) => roles.isReception || roles.isOwner;
+
 export function isStaff(roles: Roles): boolean {
   return roles.isOwner || roles.isDoctor || roles.isReception;
 }

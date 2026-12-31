@@ -11,6 +11,7 @@ import { useMyPeople, useMyVisits } from '@/my/queries';
 import { ToDo } from '@/my/to-do';
 import { VisitCard } from '@/my/visit-card';
 import { VisitRows } from '@/my/visit-rows';
+import { TurnOnNotifications } from '@/notifications/notification-rows';
 import { Button } from '@/ui/button';
 import { Pending } from '@/ui/feedback';
 import { List, Row } from '@/ui/list';
@@ -73,6 +74,7 @@ export function PatientHome() {
       ) : (
         <Button label="Book a visit" icon={CalendarPlus} onPress={() => router.push('/my/book')} />
       )}
+      {!isNew && <TurnOnNotifications detail="Hear when your visit changes or your turn is near" />}
       <ToDo people={people.data} coming={coming} />
       {later.length > 0 && (
         <View style={styles.section}>
