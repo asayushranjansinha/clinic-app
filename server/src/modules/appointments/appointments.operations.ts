@@ -3,6 +3,7 @@
 import { type AppointmentStatus, canMove, nextStatuses } from '@clinic/shared';
 import { AppError } from '../../common/errors.ts';
 import { clinicNow } from '../../db/clinic-time.ts';
+import { queueVisitNews } from '../messages/messages.service.ts';
 import { operation } from '../operations/operation.ts';
 import { findPatient } from '../patients/patients.repository.ts';
 import * as appointments from './appointments.repository.ts';
@@ -31,6 +32,7 @@ export const bookAppointment = operation({
       }),
     );
     await audit({ action: 'appointment.booked', entity: 'appointment', entityId: id, after: summaryOf(after) });
+    if (after.status === 'booked') await queueVisitNews(tx, 'visit_booked', id, session.user.id);
     return { id, tokenNo: after.tokenNo };
   },
 });
@@ -38,7 +40,7 @@ export const bookAppointment = operation({
 export const moveAppointment = operation({
   permission: 'schedule.manage',
   input: moveInput,
-  async run({ tx, at, audit }, { id, version, doctorId, when }) {
+  async run({ tx, session, at, audit }, { id, version, doctorId, when }) {
     const before = await requireUnchanged(tx, id, version);
     if (!canMove(before.status)) throw new AppError('conflict', 'Only a visit still to come can be moved.');
     const place = await findPlace(tx, { doctorId, when, urgent: false, at, except: id });
@@ -51,6 +53,8 @@ export const moveAppointment = operation({
       before: summaryOf(before),
       after: summaryOf(after),
     });
+    // A request has no time of its own yet. Its patient hears once the clinic says yes.
+    if (after.status === 'booked') await queueVisitNews(tx, 'visit_moved', id, session.user.id);
     return { tokenNo: after.tokenNo };
   },
 });
@@ -58,7 +62,7 @@ export const moveAppointment = operation({
 export const setAppointmentStatus = operation({
   permission: 'schedule.manage',
   input: statusInput,
-  async run({ tx, at, audit }, { id, version, status }) {
+  async run({ tx, session, at, audit }, { id, version, status }) {
     const before = await requireUnchanged(tx, id, version);
     const { today } = await clinicNow(tx, at);
     if (!nextStatuses(before, today).includes(status)) {
@@ -69,13 +73,17 @@ export const setAppointmentStatus = operation({
       () => appointments.setStatus(tx, id, status, at),
       'That time was given to someone else. Please add them as here now.',
     );
+    const isConfirmed = before.status === 'requested' && status === 'booked';
     await audit({
-      action: before.status === 'requested' && status === 'booked' ? 'appointment.confirmed' : ACTION[status],
+      action: isConfirmed ? 'appointment.confirmed' : ACTION[status],
       entity: 'appointment',
       entityId: id,
       before: { status: before.status },
       after: { status },
     });
+    if (isConfirmed) await queueVisitNews(tx, 'visit_booked', id, session.user.id);
+    // Someone already here hears it at the desk.
+    if (status === 'cancelled' && canMove(before.status)) await queueVisitNews(tx, 'visit_cancelled', id, session.user.id);
     return { version: after.version };
   },
 });

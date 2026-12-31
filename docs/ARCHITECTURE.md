@@ -485,12 +485,13 @@ Each patient is listed once, with every reason that applies. The most important 
 | Message | Who gets it | When |
 |---|---|---|
 | Visit reminder | Patients booked for tomorrow, unless they booked today | The day before, 10 AM to 8 PM |
+| Visit booked, moved or cancelled | The patient, when staff made the change or accepted a request. Not for walk-ins, or changes patients make themselves | 30 seconds after the change; only the latest news goes out |
 | Doctor is late | Patients still on their way to that session | 30 seconds after staff set it, so a wrong tap can be corrected |
 | Doctor is on time again | Only those who were told of the delay | The same |
 
 - Only patients who agreed to WhatsApp get messages. This is checked again just before sending, together with whether the visit still stands.
 - A clear refusal is tried again after 1, 5, 15, 30 and 60 minutes, unless it is final. If no clear answer came, the message may have arrived, so it is not sent again.
-- The wording is in `server/src/modules/messages/templates.ts`. Meta has to approve it: `npm run whatsapp-templates -w server` shows it, and `-- --submit` sends it for approval. A changed text needs a new name.
+- The wording is in `server/src/modules/messages/templates.ts`. Meta has to approve it: `npm run whatsapp-templates -w server` shows it, and `-- --submit` sends it for approval, or only the messages named after it. A changed text needs a new name.
 - Login codes go out directly, not through the queue, and are never stored in readable form.
 - Meta did not let the unverified test account create the login code template. A clinic most likely needs a verified Meta business account for it.
 - Settings in `server/.env`: `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` turn sending on (without both, messages only appear in the server log), `WHATSAPP_LOGIN_CODES=true` sends login codes too, `WHATSAPP_ACCOUNT_ID` is for submitting wording, and `WHATSAPP_APP_SECRET` with `WHATSAPP_VERIFY_TOKEN` turn on delivery reports, which need a public address.

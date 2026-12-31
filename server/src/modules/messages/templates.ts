@@ -21,6 +21,21 @@ export const TEMPLATES = {
     body: 'Hello {{1}}, this is a reminder of your visit to {{2}} with {{3}} on {{4}}. To change or cancel it, please call {{5}}. See you soon.',
     example: ['Meera Pillai', 'Sample Clinic', 'Dr. Asha Rao', 'Friday 2 January at 10:30 AM', '+91 98000 00000'],
   },
+  visit_booked: {
+    name: 'visit_booked_v1',
+    body: 'Hello {{1}}, your visit to {{2}} with {{3}} is booked for {{4}}. To change or cancel it, please call {{5}}. See you soon.',
+    example: ['Meera Pillai', 'Sample Clinic', 'Dr. Asha Rao', 'Friday 2 January at 10:30 AM', '+91 98000 00000'],
+  },
+  visit_moved: {
+    name: 'visit_moved_v1',
+    body: 'Hello {{1}}, your visit to {{2}} has changed. It is now with {{3}} on {{4}}. If this does not suit you, please call {{5}}. See you soon.',
+    example: ['Meera Pillai', 'Sample Clinic', 'Dr. Asha Rao', 'Monday 5 January at 4:00 PM', '+91 98000 00000'],
+  },
+  visit_cancelled: {
+    name: 'visit_cancelled_v1',
+    body: 'Hello {{1}}, your visit to {{2}} with {{3}} on {{4}} has been cancelled. To book another time, please call {{5}}. Thank you.',
+    example: ['Meera Pillai', 'Sample Clinic', 'Dr. Asha Rao', 'Friday 2 January at 10:30 AM', '+91 98000 00000'],
+  },
   doctor_late: {
     name: 'doctor_late_v1',
     body: 'Hello {{1}}, {{2}} at {{3}} is running about {{4}} late today, so your visit will start later than planned. We are sorry for the wait. If you have a question, please call {{5}}. Thank you.',

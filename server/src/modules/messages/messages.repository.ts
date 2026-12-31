@@ -4,7 +4,7 @@ import { ZONE } from '../../db/clinic-time.ts';
 import type { Queryable } from '../../db/pool.ts';
 import type { MessageKind } from './templates.ts';
 
-/** A coming visit whose patient agreed to WhatsApp messages. */
+/** A visit whose patient agreed to WhatsApp messages. */
 export interface Recipient {
   appointmentId: string;
   patientId: string;
@@ -21,8 +21,8 @@ export interface Recipient {
   endsAt: Date;
 }
 
-/** Only a booked visit of someone who said yes to WhatsApp and is still on the patient list. */
-const REACHABLE = `a.status = 'booked' AND p.whatsapp_ok AND p.phone IS NOT NULL AND p.archived_at IS NULL`;
+/** Only someone who said yes to WhatsApp and is still on the patient list. */
+const REACHABLE = 'p.whatsapp_ok AND p.phone IS NOT NULL AND p.archived_at IS NULL';
 
 const RECIPIENT = `SELECT a.id AS "appointmentId", p.id AS "patientId", p.full_name AS "patientName", d.name AS "doctorName",
     c.name AS "clinicName", c.phone AS "clinicPhone",
@@ -35,7 +35,7 @@ const RECIPIENT = `SELECT a.id AS "appointmentId", p.id AS "patientId", p.full_n
 /** Tomorrow's visits, except those booked today: these patients have only just heard the time. */
 export async function listToRemind(db: Queryable): Promise<Recipient[]> {
   const { rows } = await db.query<Recipient>(
-    `${RECIPIENT} AND a.visit_date = (now() AT TIME ZONE c.timezone)::date + 1
+    `${RECIPIENT} AND a.status = 'booked' AND a.visit_date = (now() AT TIME ZONE c.timezone)::date + 1
        AND (a.created_at AT TIME ZONE c.timezone)::date < (now() AT TIME ZONE c.timezone)::date
        AND NOT EXISTS (SELECT 1 FROM messages m
                        WHERE m.appointment_id = a.id AND m.kind = 'visit_reminder' AND m.visit_at = a.starts_at)
@@ -50,12 +50,18 @@ export async function listExpected(
   { doctorId, day, until }: { doctorId: string; day: string; until: string },
 ): Promise<Recipient[]> {
   const { rows } = await db.query<Recipient>(
-    `${RECIPIENT} AND a.doctor_id = $1 AND a.visit_date = $2 AND a.visit_date = (now() AT TIME ZONE c.timezone)::date
+    `${RECIPIENT} AND a.status = 'booked' AND a.doctor_id = $1 AND a.visit_date = $2 AND a.visit_date = (now() AT TIME ZONE c.timezone)::date
        AND (a.starts_at AT TIME ZONE c.timezone)::time < $3::time AND a.ends_at > now()
      ORDER BY a.starts_at`,
     [doctorId, day, until],
   );
   return rows;
+}
+
+/** The patient of one visit, unless the visit is over or they cannot be written to. */
+export async function findRecipient(db: Queryable, appointmentId: string): Promise<Recipient | null> {
+  const { rows } = await db.query<Recipient>(`${RECIPIENT} AND a.id = $1 AND a.ends_at > now()`, [appointmentId]);
+  return rows[0] ?? null;
 }
 
 /** Of these visits, the ones whose patient was last told that the doctor is late. */
@@ -120,10 +126,21 @@ export async function skipDelayNews(tx: Queryable, doctorId: string, day: string
   );
 }
 
+/** Drops what has not gone out yet about a visit that has just changed. */
+export async function skipVisitNews(tx: Queryable, appointmentId: string): Promise<void> {
+  await tx.query(
+    `UPDATE messages SET status = 'skipped', error = 'replaced', updated_at = now()
+     WHERE appointment_id = $1 AND status = 'queued'`,
+    [appointmentId],
+  );
+}
+
 // Delivery ---------------------------------------------------------------------
 
+/** The visit is as the message says: still at that time, and still booked, or still cancelled. */
 const STILL_TRUE = `EXISTS (SELECT 1 FROM appointments a JOIN patients p ON p.id = a.patient_id
-  WHERE a.id = m.appointment_id AND a.starts_at = m.visit_at AND ${REACHABLE})`;
+  WHERE a.id = m.appointment_id AND a.starts_at = m.visit_at
+    AND a.status = CASE m.kind WHEN 'visit_cancelled' THEN 'cancelled' ELSE 'booked' END AND ${REACHABLE})`;
 
 export interface Outgoing {
   id: string;
@@ -150,7 +167,7 @@ export async function takeNext(db: Queryable): Promise<Outgoing | null> {
   return rows[0] ?? null;
 }
 
-/** Puts aside messages that came too late, or whose visit was moved, cancelled or already began. */
+/** Puts aside messages that came too late, or that are no longer true. */
 export async function skipOutdated(db: Queryable): Promise<void> {
   await db.query(
     `UPDATE messages m SET status = 'skipped', error = coalesce(m.error, 'outdated'), updated_at = now()

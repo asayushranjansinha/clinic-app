@@ -11,7 +11,7 @@ import { type MessageKind, render } from './templates.ts';
 const REMIND = { from: '10:00', until: '20:00', notAfter: '21:00' };
 
 /** Time to correct a wrong tap before patients hear about it. */
-const DELAY_NEWS_WAIT_SECONDS = 30;
+const NEWS_WAIT_SECONDS = 30;
 
 /** Queues a reminder for each of tomorrow's visits, once. Safe to call as often as you like. */
 export async function queueReminders(db: Queryable): Promise<number> {
@@ -19,11 +19,25 @@ export async function queueReminders(db: Queryable): Promise<number> {
   if (time < REMIND.from || time >= REMIND.until) return 0;
   let queued = 0;
   for (const to of await messages.listToRemind(db)) {
-    const params = [to.patientName, to.clinicName, to.doctorName, visitTime(to), readablePhone(to.clinicPhone)];
     const dedupeKey = `visit_reminder:${to.appointmentId}:${to.startsAt.toISOString()}`;
-    if (await queue(db, 'visit_reminder', to, params, { dedupeKey, notAfter: REMIND.notAfter })) queued += 1;
+    if (await queue(db, 'visit_reminder', to, aboutVisit(to), { dedupeKey, notAfter: REMIND.notAfter })) queued += 1;
   }
   return queued;
+}
+
+/**
+ * Tells a patient what the clinic did with their visit. Replaces anything about it still waiting to go out.
+ * Changes patients make themselves need no message: the app has just shown them the result.
+ */
+export async function queueVisitNews(
+  tx: Queryable,
+  kind: 'visit_booked' | 'visit_moved' | 'visit_cancelled',
+  appointmentId: string,
+  sentBy: string,
+): Promise<void> {
+  await messages.skipVisitNews(tx, appointmentId);
+  const to = await messages.findRecipient(tx, appointmentId);
+  if (to) await queue(tx, kind, to, aboutVisit(to), { delaySeconds: NEWS_WAIT_SECONDS, sentBy });
 }
 
 /** What a doctor's delay was, and what it is now. Zero minutes means on time. */
@@ -40,7 +54,7 @@ export interface DelayNews {
 export async function queueDelayNews(tx: Queryable, { minutes, sentBy, ...session }: DelayNews): Promise<void> {
   await messages.skipDelayNews(tx, session.doctorId, session.day);
   const expected = await messages.listExpected(tx, session);
-  const options = { delaySeconds: DELAY_NEWS_WAIT_SECONDS, sentBy };
+  const options = { delaySeconds: NEWS_WAIT_SECONDS, sentBy };
   if (minutes > 0) {
     for (const to of expected) {
       const params = [to.patientName, to.doctorName, to.clinicName, formatDuration(minutes), readablePhone(to.clinicPhone)];
@@ -77,6 +91,11 @@ function queue(
     notAfter,
     sentBy,
   });
+}
+
+/** What every message about a single visit says, in the order its template has the gaps. */
+function aboutVisit(to: Recipient): string[] {
+  return [to.patientName, to.clinicName, to.doctorName, visitTime(to), readablePhone(to.clinicPhone)];
 }
 
 /** A token has no time of its own, only a place in a session. */

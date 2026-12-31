@@ -53,7 +53,7 @@ async function newDoctor(): Promise<string> {
 }
 
 /** Books a token for a new patient, as if it was done the day before. */
-async function book(doctorId: string, date: string, { whatsappOk = true, bookedToday = false } = {}) {
+async function book(doctorId: string, date: string, { whatsappOk = true, bookedToday = false, keepNews = false } = {}) {
   const phone = newPhone();
   const patientId = uuidv7();
   const details = { fullName: 'Meera Pillai', phone, birthYear: null, gender: null, allergies: [], whatsappOk };
@@ -64,11 +64,14 @@ async function book(doctorId: string, date: string, { whatsappOk = true, bookedT
   const hoursId = hours.find(({ weekday }: { weekday: number }) => weekday === new Date(date).getUTCDay()).id;
   ok(await staff('book_appointment', { id, patientId, doctorId, when: { kind: 'token', date, hoursId }, reason: null, urgent: false }));
   if (!bookedToday) await clinic.pool.query("UPDATE appointments SET created_at = now() - interval '1 day' WHERE id = $1", [id]);
-  return { id, phone, patientId };
+  // Most tests are about other messages than the one for the booking itself.
+  if (!keepNews) await clinic.pool.query("UPDATE messages SET status = 'skipped' WHERE appointment_id = $1", [id]);
+  return { id, phone, patientId, hoursId };
 }
 
+/** Everything about a visit except that it was booked. */
 const messagesOf = async (appointmentId: string) =>
-  (await clinic.pool.query('SELECT * FROM messages WHERE appointment_id = $1 ORDER BY created_at, id', [appointmentId])).rows;
+  (await clinic.pool.query("SELECT * FROM messages WHERE appointment_id = $1 AND kind <> 'visit_booked' ORDER BY created_at, id", [appointmentId])).rows;
 const skipWaits = () => clinic.pool.query("UPDATE messages SET next_try_at = now() WHERE status = 'queued'");
 
 /** Sends what is due through a stand-in that gives this answer each time. */
@@ -120,8 +123,66 @@ test('a reminder is dropped when the visit is cancelled or the patient says no t
   assert.equal(await queueReminders(clinic.pool), 2);
   ok(await staff('set_appointment_status', { id: cancelled.id, version: 1, status: 'cancelled' }));
   await clinic.pool.query('UPDATE patients SET whatsapp_ok = false WHERE id = $1', [refused.patientId]);
+  assert.deepEqual((await deliver()).map(({ to, template }) => [to, template.name]), [[cancelled.phone, 'visit_cancelled_v1']]);
+  for (const { id } of [cancelled, refused]) {
+    const [reminder] = await messagesOf(id);
+    assert.deepEqual([reminder.kind, reminder.status], ['visit_reminder', 'skipped']);
+  }
+});
+
+test('a patient hears when staff book, move and cancel a visit, but only the latest news', async () => {
+  const doctor = await newDoctor();
+  const visit = await book(doctor, addDays(today, 3), { keepNews: true });
+  const [booked, ...rest] = await deliver();
+  assert.deepEqual([booked!.template.name, booked!.to, rest.length], ['visit_booked_v1', visit.phone, 0]);
+  assert.match(booked!.template.params[3]!, /, token 1, from 12:00 AM$/);
+
+  const otherDay = addDays(today, 10);
+  const move = (version: number, date: string) =>
+    staff('move_appointment', { id: visit.id, version, doctorId: doctor, when: { kind: 'token', date, hoursId: visit.hoursId } });
+  // The weekday stays the same, so the same session applies.
+  ok(await move(1, otherDay));
+  ok(await move(2, addDays(today, 17)));
+  const moved = await deliver();
+  assert.deepEqual(moved.map(({ template }) => template.name), ['visit_moved_v1']);
+  assert.notEqual(moved[0]!.template.params[3], booked!.template.params[3]);
+
+  ok(await move(3, otherDay));
+  ok(await staff('set_appointment_status', { id: visit.id, version: 4, status: 'cancelled' }));
+  const cancelled = await deliver();
+  assert.deepEqual(cancelled.map(({ template }) => template.name), ['visit_cancelled_v1']);
+  assert.match((await messagesOf(visit.id)).at(-1).body, /has been cancelled\. To book another time, please call \+91 98000 00000\./);
+});
+
+test('someone already at the clinic gets no booking news', async () => {
+  const doctor = await newDoctor();
+  const patientId = (await book(doctor, today)).patientId;
+  const other = await newDoctor();
+  const id = uuidv7();
+  ok(await staff('book_appointment', { id, patientId, doctorId: other, when: { kind: 'now' }, reason: null, urgent: false }));
+  ok(await staff('set_appointment_status', { id, version: 1, status: 'cancelled' }));
   assert.deepEqual(await deliver(), []);
-  for (const { id } of [cancelled, refused]) assert.equal((await messagesOf(id))[0].status, 'skipped');
+});
+
+test('a request from the app is answered once the clinic says yes, and patients’ own changes stay quiet', async () => {
+  const doctor = await newDoctor();
+  const phone = newPhone();
+  const { accessToken: token } = await clinic.signInPatient(phone);
+  const mine = (type: string, input: object) => clinic.call('POST', '/v1/me/operations', { token, body: { id: uuidv7(), type, input } });
+  const details = { fullName: 'Asif Khan', birthYear: 1990, gender: 'male', whatsappOk: true };
+  const { id: personId } = ok(await mine('add_person', { id: uuidv7(), relation: 'self', details }));
+  const { doctors } = ok(await clinic.call('GET', '/v1/doctors', { token: reception }));
+  const date = addDays(today, 5);
+  const { hours } = doctors.find((one: { id: string }) => one.id === doctor);
+  const hoursId = hours.find(({ weekday }: { weekday: number }) => weekday === new Date(date).getUTCDay()).id;
+  const id = uuidv7();
+  const visit = ok(await mine('book_visit', { id, personId, doctorId: doctor, when: { kind: 'token', date, hoursId }, reason: 'Check-up' }));
+  assert.equal(visit.status, 'requested');
+  assert.deepEqual(await deliver(), []);
+  ok(await staff('set_appointment_status', { id, version: 1, status: 'booked' }));
+  assert.deepEqual((await deliver()).map(({ to, template }) => [to, template.name]), [[phone, 'visit_booked_v1']]);
+  ok(await mine('cancel_visit', { id, version: 2 }));
+  assert.deepEqual(await deliver(), []);
 });
 
 test('patients on their way hear of a delay, of changes to it, and of its end', async () => {

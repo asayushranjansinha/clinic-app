@@ -20,7 +20,7 @@ export function AppointmentSteps({ appointment, today }: { appointment: Appointm
 
   const go = (next: AppointmentStatus) => step.mutate({ id, version, status: next });
   const confirmCancel = () =>
-    Alert.alert('Cancel this visit?', `${patient.fullName} will no longer be expected. You can book a new visit later.`, [
+    Alert.alert('Cancel this visit?', `${patient.fullName} will no longer be expected, and gets a WhatsApp message if they agreed to those. You can book a new visit later.`, [
       { text: 'Keep it', style: 'cancel' },
       { text: 'Cancel visit', style: 'destructive', onPress: () => go('cancelled') },
     ]);

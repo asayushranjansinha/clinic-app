@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ayush Ranjan Sinha. All rights reserved.
 
 // Shows the messages the clinic sends, and with --submit asks WhatsApp to approve them.
+// Names after --submit limit it to those: --submit visit_booked_v1 visit_moved_v1
 import { LANGUAGE, render, TEMPLATES, type MessageKind } from '../src/modules/messages/templates.ts';
 import { GRAPH_URL } from '../src/whatsapp/cloud-api.ts';
 import { LOGIN_CODE_TEMPLATE } from '../src/whatsapp/login-code.ts';
@@ -30,7 +31,10 @@ if (process.argv.includes('--submit')) {
       ],
     },
   ];
-  for (const template of templates) {
+  const names = process.argv.slice(process.argv.indexOf('--submit') + 1);
+  const unknown = names.filter((name) => !templates.some((template) => template.name === name));
+  if (unknown.length > 0) throw new Error(`No such message: ${unknown.join(', ')}`);
+  for (const template of templates.filter(({ name }) => names.length === 0 || names.includes(name))) {
     const response = await fetch(`${GRAPH_URL}/${WHATSAPP_ACCOUNT_ID}/message_templates`, {
       method: 'POST',
       headers: { authorization: `Bearer ${WHATSAPP_TOKEN}`, 'content-type': 'application/json' },
